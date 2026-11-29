@@ -27,14 +27,14 @@ inf_score:
 
 `;
 tR += '\x60\x60\x60dataview\n';
-tR += `TABLE work_time AS "Код, ч", ege_time AS "Учёба, ч", english_done AS "English"
+tR += `TABLE work_time AS "Код, ч", ege_time AS "Учёба, ч", gym_weight AS "Зал, кг"
 FROM "02_Log/Days"
 WHERE file.name >= "${first}" AND file.name <= "${last}"
 SORT file.name ASC
 `;
 tR += '\x60\x60\x60\n\n## План по дням\n\n';
 for (let i = 0; i < 7; i++) {
-  tR += `#### ${days[i]} — ${start.clone().add(i, 'days').format('YYYY-MM-DD')}\n\n`;
+  tR += `#### ${days[i]} — ${start.clone().add(i, 'days').format('YYYY-MM-DD')}\n- [ ] Английский\n\n`;
 }
 tR += `## Итоги
 - **Получилось:**

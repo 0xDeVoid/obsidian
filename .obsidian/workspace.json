@@ -16,6 +16,20 @@
               "icon": "circle-dot",
               "title": "SPACE"
             }
+          },
+          {
+            "id": "0392ce05c1a15332",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Dashboard.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Dashboard"
+            }
           }
         ]
       }
@@ -91,8 +105,8 @@
             "state": {
               "type": "calendar",
               "state": {},
-              "icon": "calendar-with-checkmark",
-              "title": "Calendar"
+              "icon": "lucide-ghost",
+              "title": "calendar"
             }
           }
         ]
@@ -125,6 +139,7 @@
             "state": {
               "type": "localgraph",
               "state": {
+                "file": "03_Knowledge/Мышление и Продуктивность/README.md",
                 "options": {
                   "collapse-filter": true,
                   "search": "",
@@ -200,6 +215,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
+                "file": "03_Knowledge/Мышление и Продуктивность/README.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -228,6 +244,7 @@
             "state": {
               "type": "outline",
               "state": {
+                "file": "03_Knowledge/Мышление и Продуктивность/README.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -242,7 +259,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "02_Log/Week/2026-W26.md",
+                "file": "03_Knowledge/Мышление и Продуктивность/README.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -252,17 +269,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Обратные ссылки для 2026-W26"
-            }
-          },
-          {
-            "id": "47cbf12062a6364f",
-            "type": "leaf",
-            "state": {
-              "type": "recent-files",
-              "state": {},
-              "icon": "clock",
-              "title": "Recent files"
+              "title": "Backlinks"
             }
           }
         ]
@@ -283,49 +290,58 @@
       "command-palette:Open command palette": true,
       "bases:Create new base": true,
       "templater-obsidian:Templater": false,
-      "obsidian-excalidraw-plugin:New drawing": true,
       "obsidian-git:Open Git source control": true
     }
   },
-  "active": "5e790b41e033c40b",
+  "active": "0392ce05c1a15332",
   "lastOpenFiles": [
-    "02_Log/Days/2026-11-26.md.jq2cs42i.tmp",
-    "02_Log/Days/2026-11-26.md.36a89zic.tmp",
-    "02_Log/Days/2026-11-26.md.g7ahaejb.tmp",
-    "02_Log/Days/2026-11-26.md._p820knn.tmp",
-    "02_Log/Days/2026-11-26.md.cu33of69.tmp",
-    "02_Log/Days/2026-11-26.md.nkn78ece.tmp",
-    "02_Log/Days/2026-11-26.md.vgjijl1o.tmp",
-    "02_Log/Days/2026-11-26.md.ua2g37qu.tmp",
-    "02_Log/Week/2026-W48.md",
-    "02_Log/Days/2026-11-26.md.a87oxr7t.tmp",
-    "02_Log/Days/2026-11-26.md.r0657e1w.tmp",
-    "02_Log/Days/2026-11-26.md",
+    "System/focus_snapshot.json",
+    "System/Practice/Колесо баланса.md",
+    "System/Practice",
     "Dashboard.md",
-    "02_Log/Days/2026-11-25.md.g5twlssp.tmp",
-    "02_Log/Days/2026-11-25.md",
-    "Фокус.md",
-    "02_Log/Days/2026-11-24.md",
-    "02_Log/Week/2026-W47.md",
-    "02_Log/Days/2026-11-21.md",
-    "02_Log/Days/2026-11-20.md",
-    "02_Log/Days/2026-11-19.md",
-    "02_Log/Days/2026-11-16.md",
-    "02_Log/Days/2026-11-17.md",
-    "02_Log/Week/2026-W46.md",
-    "02_Log/Days/2026-11-15.md",
-    "02_Log/Days/2026-11-14.md",
-    "03_Knowledge/ЕГЭ/Информатика/Теория игр.md",
-    "03_Knowledge/ЕГЭ/Русский/КОМПИЛЯТОР_РУССКОГО.md",
-    "03_Knowledge/ЕГЭ/Математика/ПРОТОКОЛ_ОПЕРЕЖАЮЩЕГО_УДАРА.md",
+    "03_Knowledge/Мышление и Продуктивность/README.md",
+    "02_Log/Days/2026-11-27.md",
+    "Колесо баланса.md",
     "Tasks.md",
-    "03_Knowledge/English/ENGLISH_HUB.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 11 (Суффиксы)/Задание 11 (Суффиксы).md",
+    "Фокус.md",
+    "01_Domains/Summer ideas.md",
+    "00_Inbox/гордей долг.md",
+    "00_Inbox/рабочий.md",
+    "00_Inbox/заметки по практике.md",
+    "00_Inbox/пробник.md",
+    "00_Inbox/Как зарождался бизнес.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 9.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 8.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 7.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 6.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 5.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 4.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 3.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 26.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 25.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 24.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 23.md",
+    "Archive/Ежедневник/Планы по неделям/2026/Неделя 22.md",
+    "Archive/Ежедневник/Планы по неделям/2026",
+    "Archive/Ежедневник/Планы по месяцам/2026",
+    "Archive/Ежедневник/Планы по неделям",
+    "Archive/Ежедневник/Планы по месяцам",
+    "Archive/Ежедневник/Планы на год",
+    "Archive/Ежедневник",
+    "System/Attachments/Pasted image 20260920171406.png",
+    "System/Attachments/Pasted image 20260920171358.png",
+    "System/Attachments/Pasted image 20260920171331.png",
+    "System/Attachments/Pasted image 20260920170658.png",
+    "System/Attachments/Pasted image 20260920164523.png",
+    "System/Attachments/Pasted image 20260920135506.png",
+    "System/Attachments/Pasted image 20260920135431.png",
+    "System/Attachments/Pasted image 20260920135412.png",
+    "System/Attachments/IMG-20261106193945297.png",
+    "System/Attachments/IMG-20261106193945218.png",
+    "System/Attachments/IMG-20261009095923016.pdf",
+    "System/Attachments/IMG-20260808122526185.pdf",
+    "System/Attachments",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 11 (Суффиксы)/Номер 11.canvas",
-    "02_Log/Days/2026-11-13.md",
-    "02_Log/Days/2026-11-12.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 10 (приставки)/Ошибки квизы.md",
-    "System/[SYS_INIT].md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 10 (приставки)/Номер 10.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 9 (корни)/Номер 9.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 19 (СПП)/Номер 19.canvas",
@@ -334,16 +350,6 @@
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 12 (окончание главголов и суффиксы причастий)/Номер 12.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 16 (ССП и однородные)/Номер 16.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 15 (Н и НН)/Номер 15.canvas",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Номер 13.canvas",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261012122823026.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261012133840488.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261012122821961.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261012122822233.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261012122822620.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261012133840064.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261012133838809.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261017170012269.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261014222035660.png",
-    "System/Investments/PDF/ Audio/ Other/IMG-20261014222036343.png"
+    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Номер 13.canvas"
   ]
 }

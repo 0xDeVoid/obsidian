@@ -1,0 +1,626 @@
+{
+  "schemaVersion": 3,
+  "currentDate": "2026-11-29",
+  "activeSubjectId": "math",
+  "isRunning": false,
+  "sessionStartEpoch": 0,
+  "accumulatedMs": 0,
+  "mode": "stopwatch",
+  "pomoMinutes": 25,
+  "pomoRemainingMs": 1500000,
+  "dailyGoalMinutes": 420,
+  "subjects": [
+    {
+      "id": "rus",
+      "name": "Русский язык",
+      "color": "#89b4fa",
+      "icon": "󰗚",
+      "todayMs": 0,
+      "goalMinutes": 60
+    },
+    {
+      "id": "math",
+      "name": "Математика",
+      "color": "#e50914",
+      "icon": "󰿈",
+      "todayMs": 0,
+      "goalMinutes": 120
+    },
+    {
+      "id": "inf",
+      "name": "Информатика",
+      "color": "#a6e3a1",
+      "icon": "󰅩",
+      "todayMs": 0,
+      "goalMinutes": 60
+    },
+    {
+      "id": "code",
+      "name": "Разработка (Go/C++)",
+      "color": "#fab387",
+      "icon": "󰘐",
+      "todayMs": 0,
+      "goalMinutes": 120
+    },
+    {
+      "id": "gym",
+      "name": "Зал",
+      "color": "#cba6f7",
+      "icon": "󰖽",
+      "todayMs": 0,
+      "goalMinutes": 90
+    }
+  ],
+  "history": {
+    "2026-11-08": {
+      "rus": 1065954,
+      "math": 0,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-09": {
+      "rus": 0,
+      "math": 4680651,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-10": {
+      "rus": 5319565,
+      "math": 9771733,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-11": {
+      "rus": 3844506,
+      "math": 2953927,
+      "inf": 1322343,
+      "code": 0
+    },
+    "2026-11-12": {
+      "rus": 770518,
+      "math": 0,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-13": {
+      "rus": 0,
+      "math": 13002719,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-14": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-15": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-16": {
+      "rus": 0,
+      "math": 2225832,
+      "inf": 0,
+      "code": 0,
+      "gym": 7809000
+    },
+    "2026-11-17": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-18": {
+      "rus": 0,
+      "math": 11411548,
+      "inf": 0,
+      "code": 0,
+      "gym": 6659000
+    },
+    "2026-11-19": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-20": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0,
+      "gym": 10547000
+    },
+    "2026-11-21": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-22": {
+      "rus": 0,
+      "math": 10404256,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-23": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0,
+      "gym": 8517000
+    },
+    "2026-11-24": {
+      "rus": 1166358,
+      "math": 2322146,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-25": {
+      "rus": 0,
+      "math": 3378639,
+      "inf": 6059262,
+      "code": 0,
+      "gym": 7762000
+    },
+    "2026-11-26": {
+      "rus": 0,
+      "math": 5405567,
+      "inf": 0,
+      "code": 0
+    },
+    "2026-11-27": {
+      "rus": 2150799,
+      "math": 5775,
+      "inf": 4526025,
+      "code": 0,
+      "gym": 0
+    },
+    "2026-11-28": {
+      "rus": 0,
+      "math": 12798957,
+      "inf": 0,
+      "code": 0,
+      "gym": 7629000
+    }
+  },
+  "sessions": [
+    {
+      "id": "a2f564c28f5645df8158c691aeee066c",
+      "date": "2026-11-08",
+      "subject": "rus",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 1065954,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "8cf16f71e8fd45159c1d9e5ae1dc013b",
+      "date": "2026-11-09",
+      "subject": "math",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 4680651,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "15e0da7dcf0f40cb933b61456cf1b366",
+      "date": "2026-11-10",
+      "subject": "rus",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 5319565,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "21606066075b4824a6591f44b22ad736",
+      "date": "2026-11-10",
+      "subject": "math",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 9771733,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "1d0a439d65a6413aa6dce518affe1c03",
+      "date": "2026-11-11",
+      "subject": "rus",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 3844506,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "a4d8e426e2e14986acf183debf00323c",
+      "date": "2026-11-11",
+      "subject": "math",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 2953927,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "9b6178ee57464245881111370701c8f9",
+      "date": "2026-11-11",
+      "subject": "inf",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 1322343,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "da4af90868444f278ebdf7db24ef0b01",
+      "date": "2026-11-12",
+      "subject": "rus",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 770518,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "648fb3255ffa40fb91a904074f0ed63a",
+      "date": "2026-11-13",
+      "subject": "math",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 13002719,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "ed8b1d8a9f9946b0837f9dbcfc845708",
+      "date": "2026-11-16",
+      "subject": "math",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 2225832,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "dead6af1b46d4a928daa61b4d50372cf",
+      "date": "2026-11-18",
+      "subject": "math",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 11411548,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "04175af2f285417b98d76a307429c991",
+      "date": "2026-11-19",
+      "subject": "rus",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 74076686,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно",
+      "deleted": true
+    },
+    {
+      "id": "83f63d6363674f9580273fbc0e331b9b",
+      "date": "2026-11-22",
+      "subject": "math",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 10404256,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "f761fddb4be6441bb1cba1ca1ca03eee",
+      "date": "2026-11-24",
+      "subject": "rus",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 61178,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно"
+    },
+    {
+      "id": "f6f168e412834de8a9fe687231df1c90",
+      "date": "2026-11-24",
+      "subject": "math",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 2314321,
+      "mode": "legacy",
+      "note": "Из старого таймера · время начала неизвестно",
+      "deleted": false
+    },
+    {
+      "id": "ebe99667da4441aba03abbf2090169d9",
+      "date": "2026-11-24",
+      "subject": "rus",
+      "startedAt": 1795533826030,
+      "endedAt": 1795534264371,
+      "durationMs": 438341,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "7b40fa49b24c4b0c9c1b4603fdf06248",
+      "date": "2026-11-24",
+      "subject": "rus",
+      "startedAt": 1795534605506,
+      "endedAt": 1795534607134,
+      "durationMs": 1628,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "55e302b3c1b34bb78ec7d6b86a3ef36e",
+      "date": "2026-11-24",
+      "subject": "math",
+      "startedAt": 1795535296841,
+      "endedAt": 1795535299437,
+      "durationMs": 2596,
+      "mode": "stopwatch",
+      "deleted": true
+    },
+    {
+      "id": "3decf79167364318af5cdf235b3eae09",
+      "date": "2026-11-24",
+      "subject": "math",
+      "startedAt": 1795535389359,
+      "endedAt": 1795535391358,
+      "durationMs": 1999,
+      "mode": "stopwatch",
+      "deleted": true
+    },
+    {
+      "id": "76901ef871eb4406aad0b684c2b7b6d6",
+      "date": "2026-11-24",
+      "subject": "rus",
+      "startedAt": 1795535440855,
+      "endedAt": 1795535537847,
+      "durationMs": 96992,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "ce882765894d4e0894b21026780f7684",
+      "date": "2026-11-24",
+      "subject": "math",
+      "startedAt": 1795535537847,
+      "endedAt": 1795535539782,
+      "durationMs": 1935,
+      "mode": "stopwatch",
+      "deleted": true
+    },
+    {
+      "id": "4d71b061016f4bb3bfdc9fae03929ce0",
+      "date": "2026-11-24",
+      "subject": "rus",
+      "startedAt": 1795535730220,
+      "endedAt": 1795536298439,
+      "durationMs": 568219,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "ce35284249e4457cbac9698c92c95d81",
+      "date": "2026-11-24",
+      "subject": "rus",
+      "startedAt": 1795536431962,
+      "endedAt": 1795536434314,
+      "durationMs": 2352,
+      "mode": "stopwatch",
+      "deleted": true
+    },
+    {
+      "id": "4062506bb134448fb844018c3be1b407",
+      "date": "2026-11-24",
+      "subject": "math",
+      "startedAt": 1795538002796,
+      "endedAt": 1795538010621,
+      "durationMs": 7825,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "021abb459d4a4afdbfbc597b7cb1dc34",
+      "date": "2026-11-25",
+      "subject": "inf",
+      "startedAt": 1795584109164,
+      "endedAt": 1795587730808,
+      "durationMs": 3621644,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "4955ec0332814fb49988e0a403d1fca6",
+      "date": "2026-11-25",
+      "subject": "inf",
+      "startedAt": 1795590757948,
+      "endedAt": 1795590763730,
+      "durationMs": 5782,
+      "mode": "stopwatch",
+      "deleted": true
+    },
+    {
+      "id": "1d092d15e03d41138374097d0c64336e",
+      "mode": "manual",
+      "subject": "inf",
+      "note": "",
+      "date": "2026-11-25",
+      "startedAt": 1795590000000,
+      "endedAt": 1795590780000,
+      "durationMs": 780000
+    },
+    {
+      "id": "e26c739ef7bd470a82e605bf09fb9955",
+      "date": "2026-11-25",
+      "subject": "inf",
+      "startedAt": 1795590896434,
+      "endedAt": 1795592554052,
+      "durationMs": 1657618,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "a60366009a844dc295dbd11258e30f58",
+      "date": "2026-11-25",
+      "subject": "math",
+      "startedAt": 1795618637136,
+      "endedAt": 1795622015775,
+      "durationMs": 3378639,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "1dffb43f2ff346628ff6c0fbd488c256",
+      "date": "2026-11-26",
+      "subject": "math",
+      "startedAt": 1795672927169,
+      "endedAt": 1795677117418,
+      "durationMs": 4190249,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "9ad21508f2e34119b574d4c6b4a2ce82",
+      "date": "2026-11-26",
+      "subject": "math",
+      "startedAt": 1795683010152,
+      "endedAt": 1795684225470,
+      "durationMs": 1215318,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "4fd7f8c5cc184ae2bb71f95d7db6736c",
+      "date": "2026-11-26",
+      "subject": "code",
+      "startedAt": 1795706160732,
+      "endedAt": 1795706165599,
+      "durationMs": 4867,
+      "mode": "stopwatch",
+      "deleted": true
+    },
+    {
+      "id": "5e2c57e129bc4c1aafeaee8320e0082e",
+      "mode": "manual",
+      "subject": "inf",
+      "note": "",
+      "date": "2026-11-27",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 3600000
+    },
+    {
+      "id": "0bfc76bae657473a89fbc78f4a2049ea",
+      "date": "2026-11-27",
+      "subject": "inf",
+      "startedAt": 1795790515559,
+      "endedAt": 1795791441584,
+      "durationMs": 926025,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "af7785e9ed814c29baa67c911407578d",
+      "date": "2026-11-27",
+      "subject": "rus",
+      "startedAt": 1795792254794,
+      "endedAt": 1795794405593,
+      "durationMs": 2150799,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "318aab7f9934415284cd156320ce4684",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Wednesday | weak 1 · 16 327 кг",
+      "externalId": "lyfta-38237187",
+      "date": "2026-11-25",
+      "startedAt": 1795597273000,
+      "endedAt": 1795605035000,
+      "durationMs": 7762000
+    },
+    {
+      "id": "5a7a06bfaf094f9483841a4f23a19497",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Monday | weak 1 · 18 207 кг",
+      "externalId": "lyfta-37965586",
+      "date": "2026-11-23",
+      "startedAt": 1795430169000,
+      "endedAt": 1795438686000,
+      "durationMs": 8517000
+    },
+    {
+      "id": "df3389b8cd124903933902449f6bd48d",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Friday | weak 2 · 20 740 кг",
+      "externalId": "lyfta-37696513",
+      "date": "2026-11-20",
+      "startedAt": 1795173974000,
+      "endedAt": 1795184521000,
+      "durationMs": 10547000
+    },
+    {
+      "id": "14d157c4744e44a49f3e87b706fe5793",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Wednesday | weak 2 · 15 602 кг",
+      "externalId": "lyfta-37440981",
+      "date": "2026-11-18",
+      "startedAt": 1795001794000,
+      "endedAt": 1795008453000,
+      "durationMs": 6659000
+    },
+    {
+      "id": "0e8f61c240ce44499b77723c9cd1a2af",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Monday | weak 2 · 19 520 кг",
+      "externalId": "lyfta-37150195",
+      "date": "2026-11-16",
+      "startedAt": 1794828503000,
+      "endedAt": 1794836312000,
+      "durationMs": 7809000
+    },
+    {
+      "id": "db959c87b6ec4d1485429b7bd9cbe15d",
+      "date": "2026-11-27",
+      "subject": "math",
+      "startedAt": 1795795627155,
+      "endedAt": 1795795632930,
+      "durationMs": 5775,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "8c8f518a12c54c029da09f0f3c63cca9",
+      "date": "2026-11-28",
+      "subject": "math",
+      "startedAt": 1795845099597,
+      "endedAt": 1795857898554,
+      "durationMs": 12798957,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "d8867beb561246f98202fd4e3c6c6b3a",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Friday | weak 1 · 16 448 кг",
+      "externalId": "lyfta-38587955",
+      "date": "2026-11-28",
+      "startedAt": 1795862156000,
+      "endedAt": 1795869785000,
+      "durationMs": 7629000
+    }
+  ],
+  "revision": 73,
+  "lastReminder": "1795845099597-3",
+  "nowMs": 1795931887528,
+  "elapsedMs": 0,
+  "liveTotals": {
+    "rus": 0,
+    "math": 0,
+    "inf": 0,
+    "code": 0,
+    "gym": 0
+  }
+}

@@ -1,9 +1,9 @@
 {
   "language": "en",
   "attachPath": {
-    "attachmentRoot": "System/Investments",
+    "attachmentRoot": "System/Attachments",
     "saveAttE": "inFolderBelow",
-    "attachmentPath": "PDF/ Audio/ Other/",
+    "attachmentPath": "",
     "attachFormat": "IMG-${date}",
     "type": "GLOBAL"
   },

@@ -34,8 +34,6 @@
     "debugMode": false,
     "useInternalPlugins": false
   },
-  "System/Investments": "LiFolder",
-  "Archive/Ежеденевник": "LiNotebookPen",
   "03_Knowledge/Программирование": "LiLaptop",
   "03_Knowledge/ЕГЭ": "🧏"
 }

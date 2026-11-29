@@ -19,10 +19,6 @@
       "template": "System/Templates/Day template.md"
     },
     {
-      "folder": "02_Log/Years",
-      "template": "System/Templates/Year template.md"
-    },
-    {
       "folder": "02_Log/Week",
       "template": "System/Templates/Week template.md"
     },

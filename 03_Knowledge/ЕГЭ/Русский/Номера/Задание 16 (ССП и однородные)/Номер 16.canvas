@@ -16,8 +16,8 @@
 		{"id":"56fd74de955eff53","type":"text","text":"### Одиночный союз - не ставим\n![[IMG-20260808122525843.png]]\n### Повторяющийся - ставим после первого однородного кроме последнего\n![[IMG-20260808122525898.png|262]]","x":-3714,"y":-1800,"width":380,"height":550},
 		{"id":"81a71bfc1a4c3ff9","type":"text","text":"### Если союз \"да\" можно заменить на \"но\" то запятая нужна в любом случае. \n![[IMG-20260808122525993.png]]\n\nЕсли нельзя то правила те же как и при обычном союзе \"и\"","x":-3287,"y":-1800,"width":494,"height":303},
 		{"id":"9a0a3fba06b2a675","type":"text","text":"## <center>Другие случаи</center>\n![[IMG-20260808122526047.png]]","x":-2747,"y":-1800,"width":789,"height":671},
-		{"id":"84eb7acb9fcda749","type":"file","file":"System/Investments/PDF/ Audio/ Other/IMG-20260808122526119.png","x":-3620,"y":-2313,"width":400,"height":246},
-		{"id":"047dec5b6afd58df","type":"file","file":"System/Investments/PDF/ Audio/ Other/IMG-20260808122526185.pdf","x":-5040,"y":-2050,"width":1160,"height":1630},
+		{"id":"84eb7acb9fcda749","type":"file","file":"System/Attachments/IMG-20260808122526119.png","x":-3620,"y":-2313,"width":400,"height":246},
+		{"id":"047dec5b6afd58df","type":"file","file":"System/Attachments/IMG-20260808122526185.pdf","x":-5040,"y":-2050,"width":1160,"height":1630},
 		{"id":"b2ceb0c33bcbeb2e","type":"text","text":"## Ищем грамматические основы, союзы и однородные","x":-1974,"y":-2640,"width":404,"height":92}
 	],
 	"edges":[

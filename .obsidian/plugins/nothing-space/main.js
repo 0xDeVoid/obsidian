@@ -1,4 +1,5 @@
-const { execFile } = require('child_process');
+let execFile = null;
+try { execFile = require('child_process').execFile; } catch (_) {}
 /* Nothing Space · local edition. No network requests, dependencies or telemetry. */
 const { Plugin, ItemView, Modal, Notice, FuzzySuggestModal, MarkdownRenderChild,
   PluginSettingTab, Setting, TFile, setIcon, parseYaml } = require('obsidian');
@@ -8,6 +9,7 @@ const NAV = 'nothing-space-nav';
 const PULSE = 'nothing-space-pulse';
 const DAY = '02_Log/Days/';
 const WEEK = '02_Log/Week/';
+const WHEEL_PATH = 'System/Practice/Колесо баланса.md';
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const DEFAULTS = { openOnStartup: true };
 const LIBRARY_SPACES = [
@@ -28,6 +30,21 @@ const VOCAB_MAP = {
   13:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Словарь'],
   15:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 15 (Н и НН)/Словник']
 };
+const DOC_MAP = {
+  16:'03_Knowledge/ЕГЭ/Русский/Номера/Задание 16 (ССП и однородные)/словник.md',
+  17:'03_Knowledge/ЕГЭ/Русский/Номера/Задание 17 (прич и дееприч оборот)/Словник.md',
+  18:'03_Knowledge/ЕГЭ/Русский/Номера/Задание 18 (вводные слова и обращения)/Словник.md',
+  19:'03_Knowledge/ЕГЭ/Русский/Номера/Задание 19 (СПП)/Словник.md'
+};
+function sortVocab(items) {
+  return [...items].sort((a,b)=>{
+    if(a.done!==b.done)return Number(a.done)-Number(b.done);
+    const fa=Number(a.text.match(/\[fails:: (\d+)\]/)?.[1]||0),fb=Number(b.text.match(/\[fails:: (\d+)\]/)?.[1]||0);
+    if(fa!==fb)return fb-fa;
+    const da=a.text.match(/🗓️(\d{4}-\d{2}-\d{2})/)?.[1]||'',db=b.text.match(/🗓️(\d{4}-\d{2}-\d{2})/)?.[1]||'';
+    return da.localeCompare(db);
+  });
+}
 const fmt = n => Number(n || 0).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
 const pad = n => String(n).padStart(2, '0');
 function dateKey(d = new Date()) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
@@ -49,6 +66,9 @@ function plain(s) {
   return String(s).replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/[*_`]/g, '').replace(/(?:^|\s)#(?:focus|q1)\b/g, '').trim();
+}
+function isEnglishTask(t) {
+  return /^(?:🇬🇧\s*)?(?:английский|english)(?=$|[\s.,:;!?(])/i.test(t?.label || plain(t?.text || ''));
 }
 function frontmatter(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
@@ -102,11 +122,11 @@ function appendSection(content, heading, text) {
 }
 function dayContent(key) {
   const dow=DAYS[(fromKey(key).getDay()+6)%7], wk=weekKey(key);
-  return `---\ntype: day\ncssclasses: [space-note]\ntags: [day]\nweek: "[[${WEEK}${wk}]]"\nwork_time: 0\nege_time: 0\ngym_weight: 0\nenglish_done: false\ncns_status: ok\n---\n# ${dow} / ${key}\n\n[[Dashboard|← SPACE]] · [[${WEEK}${wk}|План недели]]\n\n## План из недели\n![[${WEEK}${wk}#${dow} — ${key}]]\n\n### 🎯 Оперативные задачи\n\n## Заметки\n\n## Вечерний чекаут · 30 секунд\n- **Главный результат:**\n- **Что мешало:**\n- **Первый шаг завтра:**\n`;
+  return `---\ntype: day\ncssclasses: [space-note]\ntags: [day]\nweek: "[[${WEEK}${wk}]]"\nwork_time: 0\nege_time: 0\ngym_weight: 0\ncns_status: ok\n---\n# ${dow} / ${key}\n\n[[Dashboard|← SPACE]] · [[${WEEK}${wk}|План недели]]\n\n## План из недели\n![[${WEEK}${wk}#${dow} — ${key}]]\n\n### 🎯 Оперативные задачи\n\n## Заметки\n\n## Вечерний чекаут · 30 секунд\n- **Главный результат:**\n- **Что мешало:**\n- **Первый шаг завтра:**\n`;
 }
 function weekContent(key) {
   const start=weekStart(key);
-  return `---\ntype: week\ncssclasses: [space-note]\ntags: [week]\nrus_score:\nmath_score:\ninf_score:\n---\n# Неделя ${key.split('-W')[1]} / ${start} — ${shift(start,6)}\n\n[[Dashboard|← SPACE]]\n\n> [!focus] Главное на неделю\n> Один результат, который сделает эту неделю полезной.\n\n## Ритм недели\n\n\`\`\`dataview\nTABLE work_time AS "Код, ч", ege_time AS "Учёба, ч", english_done AS "English"\nFROM "02_Log/Days"\nWHERE file.name >= "${start}" AND file.name <= "${shift(start,6)}"\nSORT file.name ASC\n\`\`\`\n\n## План по дням\n\n${DAYS.map((d,i)=>`#### ${d} — ${shift(start,i)}\n\n`).join('')}## Итоги\n- **Получилось:**\n- **Изменить на следующей неделе:**\n`;
+  return `---\ntype: week\ncssclasses: [space-note]\ntags: [week]\nrus_score:\nmath_score:\ninf_score:\n---\n# Неделя ${key.split('-W')[1]} / ${start} — ${shift(start,6)}\n\n[[Dashboard|← SPACE]]\n\n> [!focus] Главное на неделю\n> Один результат, который сделает эту неделю полезной.\n\n## Ритм недели\n\n\`\`\`dataview\nTABLE work_time AS "Код, ч", ege_time AS "Учёба, ч", gym_weight AS "Зал, кг"\nFROM "02_Log/Days"\nWHERE file.name >= "${start}" AND file.name <= "${shift(start,6)}"\nSORT file.name ASC\n\`\`\`\n\n## План по дням\n\n${DAYS.map((d,i)=>`#### ${d} — ${shift(start,i)}\n- [ ] Английский\n\n`).join('')}## Итоги\n- **Получилось:**\n- **Изменить на следующей неделе:**\n`;
 }
 function scoreValues(value) {
   if(value===null||value===undefined||value===''||typeof value==='boolean')return [];
@@ -127,6 +147,41 @@ function vocabParts(text) {
   return {prompt:clean.replace(/<details>[\s\S]*?<\/details>/gi,'').trim(),answer};
 }
 function quizLabel(text,index) { return String(text).match(/\(([^)]+)\)/)?.[1]||`КВИЗ #${index+1}`; }
+function wheelZone(score) { return score<=5?'🔴':score===6?'🟡':'🟢'; }
+function wheelBar(score) { const n=Math.max(0,Math.min(10,Math.round(score)));return '█'.repeat(n)+'░'.repeat(10-n); }
+function parseWheel(content) {
+  const sectors=[], blocks=String(content).split(/^###\s+/m).slice(1);
+  for(const block of blocks){
+    const lines=block.split('\n'), head=lines[0]?.trim()||'';
+    const m=/^(?:\d+\.\s*)?(.+?)\s*[—·-]\s*`?(\d+(?:\.\d+)?)\s*\/\s*10`?\s*$/.exec(head);
+    if(!m)continue;
+    const body=lines.slice(1).join('\n');
+    const get=key=>body.match(new RegExp(`^-\\s*\\*\\*${key}:\\*\\*\\s*(.+)$`,'m'))?.[1]?.trim()||'';
+    sectors.push({name:m[1].trim(),score:Math.max(1,Math.min(10,Number(m[2]))),pain:get('Что не устраивает'),ideal:get('Критерий 10/10'),step:get('Ближайший шаг')});
+  }
+  return sectors;
+}
+function serializeWheel(content, sectors, today=dateKey()) {
+  const [y,m,d]=today.split('-'), ruDate=`${d}.${m}.${y}`;
+  let out=String(content);
+  if(/^updated:\s*[^\r\n]*/m.test(out))out=out.replace(/^updated:\s*[^\r\n]*/m,`updated: ${today}`);
+  const tableRows=sectors.map(s=>`| **${s.name}** | \`${s.score}/10\` | \`${wheelBar(s.score)}\` | ${wheelZone(s.score)} |`).join('\n');
+  const tableBlock=`## Срез · ${ruDate}\n\n| Сектор | Оценка | Шкала | Зона |\n| :--- | :---: | :--- | :---: |\n${tableRows}`;
+  if(/## Срез[^\n]*\n[\s\S]*?(?=\n---|\n## )/.test(out))out=out.replace(/## Срез[^\n]*\n[\s\S]*?(?=\n---|\n## )/,`${tableBlock}\n`);
+  const detailBlocks=sectors.map((s,i)=>{
+    const rows=[`- **Что не устраивает:** ${s.pain||'—'}`,`- **Критерий 10/10:** ${s.ideal||'—'}`];
+    if(s.step)rows.push(`- **Ближайший шаг:** ${s.step}`);
+    return `### ${i+1}. ${s.name} — \`${s.score}/10\`\n${rows.join('\n')}`;
+  }).join('\n\n');
+  if(/## Разбор по сферам\n[\s\S]*?(?=\n---|\n## История)/.test(out))out=out.replace(/## Разбор по сферам\n[\s\S]*?(?=\n---|\n## История)/,`## Разбор по сферам\n\n${detailBlocks}\n`);
+  const histEntry=`- **${ruDate}:** ${sectors.map(s=>`${s.name} \`${s.score}\``).join(' · ')}`;
+  if(/## История замеров\n/.test(out)){
+    const lineRe=new RegExp(`^-\\s*\\*\\*${ruDate.replace(/\./g,'\\.')}:\\*\\*.*$`,'m');
+    if(lineRe.test(out))out=out.replace(lineRe,histEntry);
+    else out=out.replace(/## История замеров\n/,`## История замеров\n${histEntry}\n`);
+  }
+  return out;
+}
 function element(parent, tag, cls, text) {
   const el=document.createElement(tag);if(cls) el.className=cls;if(text!==undefined) el.textContent=String(text);parent.appendChild(el);return el;
 }
@@ -168,6 +223,49 @@ class CaptureModal extends Modal {
   }
   onClose() { this.contentEl.empty(); }
 }
+class WheelEditModal extends Modal {
+  constructor(plugin,sectors,index=-1){super(plugin.app);this.plugin=plugin;this.sectors=sectors;this.index=index;}
+  onOpen(){
+    this.modalEl.addClass('ns-modal');const c=this.contentEl;
+    const isNew=this.index<0,cur=isNew?{name:'',score:5,pain:'',ideal:'',step:''}:{...this.sectors[this.index]};
+    label(c,'КОЛЕСО БАЛАНСА',isNew?'НОВЫЙ СЕКТОР':`СЕКТОР ${this.index+1}`);
+    element(c,'h2','ns-modal-title',isNew?'Добавить сферу':cur.name);
+    const nameLabel=element(c,'div','ns-field-label','Название сферы');
+    const nameIn=input(c,'Например: ЗНТ, Учёба, Спорт…');nameIn.value=cur.name;
+    let score=cur.score;
+    element(c,'div','ns-field-label','Оценка (1–10)');
+    const pills=element(c,'div','ns-score-pills');
+    const pillBtns=[];
+    for(let i=1;i<=10;i++){
+      const b=button(pills,String(i),()=>{score=i;pillBtns.forEach((btn,idx)=>btn.classList.toggle('is-active',idx+1===score));},`ns-score-pill ${i===score?'is-active':''}`);
+      pillBtns.push(b);
+    }
+    element(c,'div','ns-field-label','Что не устраивает');
+    const painIn=element(c,'textarea','ns-capture-text ns-modal-area');painIn.rows=2;painIn.value=cur.pain;painIn.placeholder='Конкретные факты, без общих слов…';
+    element(c,'div','ns-field-label','Критерий 10/10');
+    const idealIn=element(c,'textarea','ns-capture-text ns-modal-area');idealIn.rows=2;idealIn.value=cur.ideal;idealIn.placeholder='Что должно быть в реальности на десятку…';
+    element(c,'div','ns-field-label','Ближайший шаг (необязательно)');
+    const stepIn=input(c,'Одно конкретное действие…');stepIn.value=cur.step||'';
+    const footer=element(c,'div','ns-modal-footer');
+    if(!isNew&&this.sectors.length>3){
+      button(footer,'Удалить',async()=>{
+        const next=this.sectors.filter((_,idx)=>idx!==this.index);
+        await this.plugin.saveWheel(next);this.close();
+      },'ns-button ns-danger-btn','trash-2');
+    }else element(footer,'span','ns-kbd','Редактирование синхронизируется с Markdown');
+    const save=button(footer,'Сохранить',async()=>{
+      const name=nameIn.value.trim();if(!name){nameIn.focus();return;}
+      save.disabled=true;
+      try{
+        const item={name,score,pain:painIn.value.trim(),ideal:idealIn.value.trim(),step:stepIn.value.trim()};
+        const next=isNew?[...this.sectors,item]:this.sectors.map((s,idx)=>idx===this.index?item:s);
+        await this.plugin.saveWheel(next);this.close();
+      }finally{save.disabled=false;}
+    },'ns-button ns-primary','check');
+    nameIn.focus();
+  }
+  onClose(){this.contentEl.empty();}
+}
 class SpaceView extends ItemView {
   constructor(leaf,plugin,type) { super(leaf);this.plugin=plugin;this.type=type; }
   getViewType() { return this.type; }
@@ -180,8 +278,8 @@ class SpaceView extends ItemView {
   async onClose() { this.plugin.interfaces.delete(this.ui);if(this.ui)this.ui.destroyed=true; }
 }
 class InlineSpace extends MarkdownRenderChild {
-  constructor(el,plugin) {super(el);this.plugin=plugin;}
-  onload() {this.ui=new SpaceUI(this.containerEl,this.plugin,HOME);this.plugin.interfaces.add(this.ui);this.ui.refresh().catch(report);}
+  constructor(el,plugin,tab='overview') {super(el);this.plugin=plugin;this.tab=tab;}
+  onload() {this.ui=new SpaceUI(this.containerEl,this.plugin,HOME);this.ui.tab=this.tab;this.plugin.interfaces.add(this.ui);this.ui.refresh().catch(report);}
   onunload() {this.plugin.interfaces.delete(this.ui);this.ui.destroyed=true;}
 }
 
@@ -209,11 +307,11 @@ class SpaceUI {
     button(controls,'Найти заметку',()=>new NoteFinder(this.p).open(),'ns-search','search');
     button(controls,'Захватить',()=>new CaptureModal(this.p).open(),'ns-button ns-primary','plus');
     const tabs=element(shell,'nav','ns-main-tabs');tabs.setAttribute('aria-label','Разделы SPACE');
-    [['overview','Обзор','01'],['week','Неделя','02'],['library','Библиотека','03'],['focus','Фокус','04']].forEach(([tab,title,n])=>{
+    [['overview','Обзор','01'],['week','Неделя','02'],['library','Библиотека','03'],['focus','Фокус','04'],['practice','Практика','05']].forEach(([tab,title,n])=>{
       const b=button(tabs,title,()=>this.go(tab),`ns-main-tab ${this.tab===tab?'is-active':''}`);element(b,'small','',n);b.setAttribute('aria-current',this.tab===tab?'page':'false');
     });
     const stamp=element(tabs,'span','ns-date-stamp',new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'}));
-    if(this.tab==='overview')this.overview(shell,d);else if(this.tab==='week')this.week(shell,d);else if(this.tab==='focus')this.focus(shell,d);else this.library(shell,d);
+    if(this.tab==='overview')this.overview(shell,d);else if(this.tab==='week')this.week(shell,d);else if(this.tab==='focus')this.focus(shell,d);else if(this.tab==='practice')this.practice(shell,d);else this.library(shell,d);
     const footer=element(shell,'footer','ns-footer');element(footer,'span','','LESS NOISE. MORE MEANING.');
     button(footer,'Как это работает ↗',()=>this.p.open('System/Nothing Space/Начни здесь.md'),'ns-footer-link');
     element(footer,'span','','0xDeVoid / LOCAL EDITION');
@@ -295,8 +393,9 @@ class SpaceUI {
     const actions=element(c,'div','ns-review-actions');
     button(actions,'Теория',()=>this.p.open(item.path),'ns-button ns-primary','book-open');
     if(item.canvas)button(actions,'Схема',()=>this.p.open(item.canvas),'ns-button','layout-dashboard');
+    if(item.doc)button(actions,'Словник',()=>this.p.open(item.doc),'ns-button','file-text');
     const done=button(actions,item.last_check===d.today?'✓ Сегодня':'Повторил',async()=>{this.activeReviewNum=d.reviewItems.find(x=>x.num!==item.num&&x.last_check!==d.today)?.num||item.num;await this.p.markReview(item);},'ns-button ns-review-done','check');done.disabled=item.last_check===d.today;
-    if(item.quizzes.length){const q=element(c,'div','ns-review-material');label(q,`🎯 КВИЗЫ (${item.quizOpen} ИЗ ${item.quizTotal})`,'ОТКРОЙ И ПРОЙДИ');const row=element(q,'div','ns-quiz-row');item.quizzes.slice(0,6).forEach((quiz,i)=>button(row,`${quiz.done?'✓':'↗'} ${quizLabel(quiz.text,i)}`,()=>this.p.openQuiz(item,quiz),`ns-quiz-button ${quiz.done?'is-done':''}`));}
+    if(item.quizzes.length){const q=element(c,'div','ns-review-material');label(q,`🎯 КВИЗЫ (${item.quizOpen} ИЗ ${item.quizTotal})`,'ОТКРОЙ И ПРОЙДИ');const row=element(q,'div','ns-quiz-row');[...item.quizzes].sort((a,b)=>Number(a.done)-Number(b.done)).slice(0,6).forEach((quiz,i)=>button(row,`${quiz.done?'✓':'↗'} ${quizLabel(quiz.text,i)}`,()=>this.p.openQuiz(item,quiz),`ns-quiz-button ${quiz.done?'is-done':''}`));}
     if(item.vocab.length){const key=`${item.num}:${d.today}`,state=this.vocabState.get(key)||{index:0,batch:item.vocab.slice(0,10)};this.vocabState.set(key,state);const v=element(c,'div','ns-vocab-material');label(v,`📖 КАРТОЧКИ · ЗАДАНИЕ ${item.num}`,`${Math.min(state.index,state.batch.length)} / ${state.batch.length}`);const progress=element(v,'div','ns-vocab-progress');element(progress,'i','').style.width=`${state.batch.length?100*Math.min(state.index,state.batch.length)/state.batch.length:0}%`;if(state.index>=state.batch.length)element(v,'p','ns-vocab-complete','Словник закрыт на сегодня. Красиво.');else {const current=state.batch[state.index],parts=vocabParts(current.text),face=element(v,'div','ns-vocab-card');element(face,'strong','ns-vocab-prompt',parts.prompt||current.label);const answer=element(face,'div','ns-vocab-answer');answer.textContent=parts.answer;answer.hidden=true;button(face,'◉ Показать ответ',()=>{answer.hidden=!answer.hidden;},'ns-vocab-reveal');const va=element(v,'div','ns-vocab-actions');button(va,'✓ ЗНАЮ',()=>this.p.processVocab(item,current,true),'ns-vocab-button ns-vocab-know');button(va,'✕ ОШИБСЯ',()=>this.p.processVocab(item,current,false),'ns-vocab-button ns-vocab-fail');}}
     element(c,'p','ns-footnote','Одна тема за раз. Открой теорию, реши квиз и отметь повторение. Источник остаётся в `Tasks.md`.');
   }
@@ -390,7 +489,7 @@ class SpaceUI {
 
   focus(shell, d) {
     const header = element(shell, 'div', 'ns-page-heading');
-    element(header, 'span', 'ns-eyebrow', 'FOCUS / LOCAL TIME TRACKER');
+    element(header, 'span', 'ns-eyebrow', 'FOCUS / TIME & GYM');
     element(header, 'h1', 'ns-page-title', 'Твой ритм.\nТвоё время.');
     const mount = element(shell, 'div', 'ns-focus-mount');
     this.mountFocus(mount);
@@ -398,7 +497,7 @@ class SpaceUI {
   mountFocus(parent) {
     const host = element(parent, 'div', 'focus-app');
     const el = (p, tag, cls, text) => element(p, tag, cls, text);
-    const btn = (p, text, fn, cls='', glyph) => button(p, text, fn, cls, glyph);
+    const btn = (p, text, fn, cls = 'ns-button', glyph) => button(p, text, fn, cls, glyph);
     const fmt = ms => { let m = Math.floor(Math.max(0, ms) / 60000); return `${Math.floor(m / 60)}ч ${String(m % 60).padStart(2, '0')}м`; };
     const clock = ms => { let s = Math.floor(Math.max(0, ms) / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
     const dateKeyLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -406,12 +505,25 @@ class SpaceUI {
     const localDt = ms => { const d = new Date(ms); return `${dateKeyLocal(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const timeStr = ms => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-    let state = null, selected = null, span = 7, editing = false, busy = false, liveLabel = null, liveTotal = null, loadedAt = 0, lastRenderKey = '';
+    let state = null, selected = null, span = 7, editing = false, busy = false, syncingGym = false;
+    let liveLabel = null, liveTotal = null, liveGoalFill = null, loadedAt = 0, lastRenderKey = '';
+    const canControl = Boolean(execFile);
+
     const totalFor = day => (state && day === state.currentDate ? state.liveTotals : (state?.history?.[day] || {}));
-    const sum = obj => Object.values(obj || {}).reduce((a, b) => a + Number(b), 0);
+    const sumStudy = obj => Object.entries(obj || {}).reduce((a, [k, v]) => a + (k === 'gym' ? 0 : Number(v || 0)), 0);
+    const sumGym = obj => Number(obj?.gym || 0);
+    const sumAll = obj => Object.values(obj || {}).reduce((a, b) => a + Number(b || 0), 0);
 
     const api = (args) => new Promise((resolve, reject) => {
+      if (!execFile) return reject(new Error('Таймер доступен только на ПК'));
       execFile('/home/devoid/.local/bin/study-timer', args, { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 }, (err, out, stderr) => {
+        err ? reject(new Error(stderr || err.message)) : resolve(out);
+      });
+    });
+
+    const syncLyfta = () => new Promise((resolve, reject) => {
+      if (!execFile) return reject(new Error('Синхронизация Lyfta доступна только на ПК'));
+      execFile('/home/devoid/.local/bin/lyfta-sync', ['--limit', '5'], { encoding: 'utf8', timeout: 25000, maxBuffer: 2 * 1024 * 1024 }, (err, out, stderr) => {
         err ? reject(new Error(stderr || err.message)) : resolve(out);
       });
     });
@@ -420,7 +532,9 @@ class SpaceUI {
       if (busy || editing) return;
       busy = true;
       try {
-        const out = await api(['dashboard']);
+        const out = canControl
+          ? await api(['dashboard'])
+          : await this.p.app.vault.adapter.read('System/focus_snapshot.json');
         const nextState = JSON.parse(out);
         const key = JSON.stringify([nextState.revision, nextState.isRunning, nextState.activeSubjectId, nextState.currentDate, nextState.mode, nextState.pomoMinutes, nextState.sessions?.length, nextState.isRunning ? null : nextState.liveTotals]);
         state = nextState;
@@ -432,8 +546,11 @@ class SpaceUI {
         }
       } catch (e) {
         host.empty ? host.empty() : host.replaceChildren();
-        el(host, 'p', 'focus-error', 'Не удалось загрузить данные таймера: ' + e.message);
-        btn(host, 'Повторить', refresh, 'ns-button');
+        const cardErr = el(host, 'section', 'ns-card');
+        el(cardErr, 'p', 'focus-error', canControl
+          ? ('Не удалось загрузить данные таймера: ' + e.message)
+          : 'Снимок таймера System/focus_snapshot.json ещё не синхронизирован с ПК.');
+        btn(cardErr, 'Повторить', () => refresh(true), 'ns-button', 'rotate-cw');
       } finally {
         busy = false;
       }
@@ -442,7 +559,7 @@ class SpaceUI {
     const act = async (args) => {
       try {
         await api(args);
-        await refresh();
+        await refresh(true);
       } catch (e) {
         new Notice(e.message, 8000);
       }
@@ -451,27 +568,29 @@ class SpaceUI {
     const openEditor = (record) => {
       editing = true;
       const modal = new Modal(this.p.app);
+      modal.modalEl.addClass('ns-modal');
       modal.titleEl.setText(record ? 'Редактировать занятие' : 'Добавить занятие');
       modal.contentEl.addClass('focus-editor');
+      label(modal.contentEl, 'FOCUS / ЗАПИСЬ', record ? 'ИЗМЕНЕНИЕ' : 'НОВОЕ ЗАНЯТИЕ');
 
       const field = (lbl, type, val) => {
         const l = el(modal.contentEl, 'label', '', lbl);
-        const i = el(l, 'input', '');
+        const i = el(l, 'input', 'ns-input');
         i.type = type;
         i.value = val;
         return i;
       };
 
       const subjectLabel = el(modal.contentEl, 'label', '', 'Предмет');
-      const subject = el(subjectLabel, 'select', '');
+      const subject = el(subjectLabel, 'select', 'ns-input');
       (state.subjects || []).forEach(s => {
         const o = el(subject, 'option', '', s.name);
         o.value = s.id;
       });
-      subject.value = record?.subject || state.activeSubjectId;
+      subject.value = record?.subject || (state.activeSubjectId !== 'gym' ? state.activeSubjectId : 'math');
 
       const kindLabel = el(modal.contentEl, 'label', '', 'Способ записи');
-      const kind = el(kindLabel, 'select', '');
+      const kind = el(kindLabel, 'select', 'ns-input');
       [['interval', 'Начало и конец'], ['duration', 'Только длительность']].forEach(([v, t]) => {
         const o = el(kind, 'option', '', t);
         o.value = v;
@@ -495,10 +614,12 @@ class SpaceUI {
       kind.onchange = toggleKind;
       toggleKind();
 
-      el(modal.contentEl, 'p', 'focus-muted', 'Учебный день начинается в 05:00. Старые суммы сохранены без выдуманного времени начала.');
+      el(modal.contentEl, 'p', 'ns-muted', 'Учебный день начинается в 05:00. Старые суммы сохранены без времени начала.');
       const msg = el(modal.contentEl, 'p', 'focus-error', '');
 
-      const save = btn(modal.contentEl, 'Сохранить', async () => {
+      const footer = el(modal.contentEl, 'div', 'ns-modal-footer');
+      el(footer, 'span', 'ns-kbd', 'LOCAL / JSON');
+      const save = btn(footer, 'Сохранить', async () => {
         save.disabled = true;
         try {
           const args = record ? ['edit-session', record.id] : ['add-session'];
@@ -508,13 +629,13 @@ class SpaceUI {
           await api(args);
           selected = kind.value === 'duration' ? date.value : dateKeyLocal(new Date(new Date(start.value).getTime() - 5 * 3600000));
           modal.close();
-          await refresh();
+          await refresh(true);
         } catch (e) {
           msg.textContent = e.message;
         } finally {
           save.disabled = false;
         }
-      }, 'ns-button ns-primary');
+      }, 'ns-button ns-primary', 'check');
 
       modal.onClose = () => { editing = false; };
       modal.open();
@@ -524,32 +645,108 @@ class SpaceUI {
       host.empty ? host.empty() : host.replaceChildren();
       if (!state) return;
 
-      const active = (state.subjects || []).find(s => s.id === state.activeSubjectId) || {};
-      
-      // 1. Hero Card
-      const hero = el(host, 'div', 'focus-hero');
-      hero.style.setProperty('--subject', active.color || '#e50914');
-      const left = el(hero, 'div', '');
-      el(left, 'div', 'focus-eyebrow', state.isRunning ? ('● ' + (active.name || 'Фокус')) : 'СЕГОДНЯ · ВСЕ ПРЕДМЕТЫ');
-      liveLabel = el(left, 'div', 'focus-clock', clock(state.isRunning ? state.elapsedMs : sum(state.liveTotals)));
-      liveTotal = el(left, 'div', 'focus-muted', state.isRunning ? ('Текущая сессия · всего сегодня ' + fmt(sum(state.liveTotals))) : 'Время для следующего шага');
-      btn(hero, state.isRunning ? '■ Завершить' : '▶ Продолжить', () => act(state.isRunning ? ['--quiet', 'stop'] : ['--quiet', 'start', state.activeSubjectId]), 'ns-button ns-primary focus-hero-btn');
+      const subjects = state.subjects || [];
+      const studySubjects = subjects.filter(s => s.id !== 'gym');
+      const active = subjects.find(s => s.id === state.activeSubjectId) || {};
+      const goalMs = Math.max(60000, (state.dailyGoalMinutes || 420) * 60000);
+      const studyTodayMs = sumStudy(state.liveTotals);
+      const isStudyRunning = Boolean(state.isRunning && state.activeSubjectId !== 'gym');
 
-      // 2. Subject Cards
+      // Period calculations
+      const dates = Array.from({ length: span }, (_, i) => shiftDate(selected, i - span + 1));
+      const studyTotals = dates.map(d => sumStudy(totalFor(d)));
+      const gymTotals = dates.map(d => sumGym(totalFor(d)));
+      const combinedStudy = studyTotals.reduce((a, b) => a + b, 0);
+      const combinedGym = gymTotals.reduce((a, b) => a + b, 0);
+
+      // 1. Nothing Hero Grid (Study Clock + Lyfta Gym Card)
+      const heroGrid = el(host, 'div', 'ns-hero-grid focus-hero-grid');
+
+      const heroCard = el(heroGrid, 'section', 'ns-card ns-hero focus-hero');
+      heroCard.style.setProperty('--subject', active.color || '#e50914');
+      label(heroCard, state.isRunning ? ('● В ФОКУСЕ · ' + (active.name || '').toUpperCase()) : '01 / СЕГОДНЯ · УЧЁБА И КОД', `ЦЕЛЬ ${fmt(goalMs)}`);
+      el(heroCard, 'div', 'focus-clock', clock(state.isRunning ? state.elapsedMs : studyTodayMs));
+      liveLabel = heroCard.querySelector('.focus-clock');
+
+      const prog = el(heroCard, 'div', 'focus-goal-track');
+      liveGoalFill = el(prog, 'i', '');
+      liveGoalFill.style.width = `${Math.min(100, (studyTodayMs / goalMs) * 100)}%`;
+
+      const heroBottom = el(heroCard, 'div', 'ns-hero-bottom');
+      const pct = Math.min(999, Math.round((studyTodayMs / goalMs) * 100));
+      liveTotal = el(heroBottom, 'p', '', state.isRunning
+        ? `Текущая сессия идёт.\nВсего учёбы и кода сегодня: ${fmt(studyTodayMs)}`
+        : `Прогресс к дневной норме: ${pct}% (${fmt(studyTodayMs)} из ${fmt(goalMs)}).\nТренировки в зале учитываются отдельно.`);
+      const nextSid = state.activeSubjectId === 'gym' ? 'math' : (state.activeSubjectId || 'math');
+      if (canControl) {
+        btn(heroBottom, state.isRunning ? 'Завершить' : 'Продолжить', () => act(state.isRunning ? ['--quiet', 'stop'] : ['--quiet', 'start', nextSid]), state.isRunning ? 'ns-button ns-primary' : 'ns-button ns-hero-button', state.isRunning ? 'square' : 'play');
+      } else {
+        el(heroBottom, 'span', 'ns-muted', 'ТОЛЬКО ПРОСМОТР · С ПК');
+      }
+
+      const orbit = el(heroCard, 'div', 'ns-orbit');
+      orbit.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 4; i++) el(orbit, 'i', `ns-orbit-ring ring-${i}`);
+      el(orbit, 'b', 'ns-orbit-dot');
+
+      // Right Warm Paper Card: Gym / Lyfta
+      const gymCard = el(heroGrid, 'section', 'ns-card ns-today focus-gym-card');
+      const gymSessions = (state.sessions || []).filter(r => r.subject === 'gym' && !r.deleted).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
+      const latestGym = gymSessions[0] || null;
+      label(gymCard, '02 / ЗАЛ · LYFTA', latestGym ? latestGym.date : 'НЕТ ДАННЫХ');
+
+      const gymNum = el(gymCard, 'div', 'focus-gym-number');
+      el(gymNum, 'strong', '', latestGym ? fmt(latestGym.durationMs) : '0ч 00м');
+      el(gymNum, 'span', '', latestGym ? 'последняя' : '');
+
+      const gymNote = latestGym ? (latestGym.note || 'Тренировка в зале') : 'Нажми синхронизацию, чтобы подтянуть данные из Lyfta.';
+      el(gymCard, 'p', 'ns-today-caption', gymNote);
+
+      const gymStats = el(gymCard, 'div', 'ns-today-stats focus-gym-footer');
+      el(gymStats, 'span', '', `За ${span} дн: ${fmt(combinedGym)}`);
+      if (canControl) {
+        const syncBtn = btn(gymStats, syncingGym ? 'Синхронизация…' : 'Синхр. Lyfta', async () => {
+          if (syncingGym) return;
+          syncingGym = true;
+          render();
+          try {
+            await syncLyfta();
+            new Notice('Тренировки Lyfta синхронизированы');
+            await refresh(true);
+            await this.p.refresh();
+          } catch (e) {
+            new Notice('Ошибка Lyfta: ' + e.message, 8000);
+          } finally {
+            syncingGym = false;
+            render();
+          }
+        }, 'ns-text-link focus-gym-sync', 'refresh-cw');
+        syncBtn.disabled = syncingGym;
+      }
+
+      // 2. Study Subject Cards (4 cards cleanly styled like ns-card)
       const cards = el(host, 'div', 'focus-subjects');
-      (state.subjects || []).forEach(s => {
-        const cardEl = el(cards, 'button', 'focus-subject');
+      studySubjects.forEach(s => {
+        const isCurrent = state.isRunning && state.activeSubjectId === s.id;
+        const val = state.liveTotals?.[s.id] || 0;
+        const cardEl = el(cards, canControl ? 'button' : 'div', `ns-card focus-subject ${isCurrent ? 'is-running' : ''}`);
         cardEl.style.setProperty('--subject', s.color);
-        el(cardEl, 'span', '', s.name);
-        el(cardEl, 'strong', '', fmt(state.liveTotals?.[s.id] || 0));
-        el(cardEl, 'small', '', '▶ Начать');
-        cardEl.onclick = () => act(['--quiet', 'start', s.id]);
+        const top = el(cardEl, 'div', 'focus-subject-head');
+        el(top, 'i', 'focus-subject-dot');
+        el(top, 'span', '', s.name);
+        el(cardEl, 'strong', '', fmt(val));
+        const subGoalMs = Math.max(60000, (s.goalMinutes || 60) * 60000);
+        const bar = el(cardEl, 'div', 'focus-subject-bar');
+        el(bar, 'i', '').style.width = `${Math.min(100, (val / subGoalMs) * 100)}%`;
+        const goalHrs = Math.round((s.goalMinutes || 60) / 60 * 10) / 10;
+        el(cardEl, 'small', '', canControl ? (isCurrent ? '■ Пауза' : `▶ Начать · цель ${goalHrs}ч`) : `Цель ${goalHrs}ч`);
+        if (canControl) cardEl.onclick = () => act(isCurrent ? ['--quiet', 'stop'] : ['--quiet', 'start', s.id]);
       });
 
-      // 3. Compact Single-Row Date & Range Controls
+      // 3. Toolbar: Date Stepper + Segmented Period Picker (ns-segment)
       const controls = el(host, 'div', 'focus-controls');
       const dateNav = el(controls, 'div', 'focus-date-nav');
-      btn(dateNav, '‹', () => { selected = shiftDate(selected, -1); render(); }, 'ns-button focus-nav-arrow');
+      btn(dateNav, '‹', () => { selected = shiftDate(selected, -1); render(); }, 'ns-button focus-nav-btn');
 
       const dObj = new Date(selected + 'T12:00:00');
       const dFormatted = dObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', weekday: 'short' });
@@ -561,133 +758,221 @@ class SpaceUI {
       picker.max = state.currentDate;
       picker.onchange = () => { if (picker.value) { selected = picker.value; render(); } };
 
-      btn(dateNav, '›', () => { if (selected < state.currentDate) { selected = shiftDate(selected, 1); render(); } }, 'ns-button focus-nav-arrow');
+      const nextDay = btn(dateNav, '›', () => { if (selected < state.currentDate) { selected = shiftDate(selected, 1); render(); } }, 'ns-button focus-nav-btn');
+      nextDay.disabled = selected >= state.currentDate;
       btn(dateNav, 'Сегодня', () => { selected = state.currentDate; render(); }, `ns-button focus-today-btn ${selected === state.currentDate ? 'is-active' : ''}`);
 
-      const ranges = el(controls, 'div', 'focus-ranges');
+      const ranges = el(controls, 'div', 'ns-segment focus-ranges');
       [7, 30, 90].forEach(n => {
-        btn(ranges, n + ' дней', () => { span = n; render(); }, `ns-button focus-range-btn ${span === n ? 'is-selected' : ''}`);
+        btn(ranges, n + ' дней', () => { span = n; render(); }, `ns-segment-button ${span === n ? 'is-active' : ''}`);
       });
 
-      // 4. Metrics Cards
-      const dates = Array.from({ length: span }, (_, i) => shiftDate(selected, i - span + 1));
-      const totals = dates.map(d => sum(totalFor(d)));
-      const combined = totals.reduce((a, b) => a + b, 0);
-
-      const metrics = el(host, 'div', 'focus-metrics');
+      // 4. Period Metrics Grid (exact .ns-week-metrics style)
+      const metrics = el(host, 'div', 'ns-week-metrics focus-metrics');
       [
-        ['За период', fmt(combined)],
-        ['Среднее в день', fmt(combined / span)],
-        ['Лучший день', fmt(Math.max(...totals, 0))],
-        ['Дней с фокусом', `${totals.filter(v => v > 0).length} / ${span}`]
-      ].forEach(([lbl, val]) => {
-        const c = el(metrics, 'div', 'focus-metric-card');
-        el(c, 'small', '', lbl);
-        el(c, 'strong', '', val);
+        [fmt(combinedStudy), 'учёба и код за период'],
+        [fmt(combinedStudy / span), 'среднее в день (учёба)'],
+        [fmt(Math.max(...studyTotals, 0)), 'лучший день (учёба)'],
+        [`${studyTotals.filter(v => v > 0).length} / ${span}`, 'дней с фокусом']
+      ].forEach(([val, lbl]) => {
+        const c = el(metrics, 'section', 'ns-card');
+        el(c, 'strong', 'ns-metric-number', val);
+        el(c, 'span', 'ns-muted', lbl);
       });
 
-      // 5. Rhythm Chart
-      const chartCard = el(host, 'section', 'focus-card');
-      el(chartCard, 'h3', '', 'Ритм занятий');
+      // 5. Rhythm Chart (.ns-card)
+      const chartCard = el(host, 'section', 'ns-card focus-rhythm-card');
+      label(chartCard, '03 / РИТМ ЗАНЯТИЙ', `ПО ПРЕДМЕТАМ И ЗАЛУ · ${span} ДН`);
       const chart = el(chartCard, 'div', 'focus-chart');
-      const maxTotal = Math.max((state.dailyGoalMinutes || 300) * 60000, ...totals, 1);
+      const allTotals = dates.map((_, i) => studyTotals[i] + gymTotals[i]);
+      const maxTotal = Math.max(goalMs, ...allTotals, 1);
       dates.forEach((d, i) => {
-        const col = el(chart, 'button', 'focus-day');
-        col.title = d + ' · ' + fmt(totals[i]);
+        const col = el(chart, 'button', `focus-day ${d === selected ? 'is-selected' : ''}`);
+        const dayHint = `${d} · учёба: ${fmt(studyTotals[i])}${gymTotals[i] ? ' · зал: ' + fmt(gymTotals[i]) : ''}`;
+        col.title = dayHint;
         col.onclick = () => { selected = d; render(); };
         const stack = el(col, 'div', 'focus-stack');
-        stack.style.height = Math.max(2, (totals[i] / maxTotal) * 125) + 'px';
-        (state.subjects || []).forEach(s => {
+        stack.style.height = Math.max(3, (allTotals[i] / maxTotal) * 124) + 'px';
+        subjects.forEach(s => {
+          const v = totalFor(d)[s.id] || 0;
+          if (!v) return;
           const bar = el(stack, 'div', '');
           bar.style.background = s.color;
-          bar.style.flex = String(totalFor(d)[s.id] || 0);
+          bar.style.flex = String(v);
         });
         if (span <= 30) el(col, 'small', '', d.slice(8));
       });
 
       const breakdown = el(chartCard, 'div', 'focus-breakdown');
-      (state.subjects || []).forEach(s => {
+      subjects.forEach(s => {
         const ms = dates.reduce((a, d) => a + (totalFor(d)[s.id] || 0), 0);
-        const r = el(breakdown, 'div', '');
-        const sp = el(r, 'span', '', s.name);
-        sp.style.color = s.color;
+        const r = el(breakdown, 'div', 'focus-break-item');
+        const left = el(r, 'span', 'focus-break-name');
+        el(left, 'i', '').style.background = s.color;
+        el(left, 'span', '', s.name);
         el(r, 'strong', '', fmt(ms));
       });
 
-      // 6. Session Journal
-      const journal = el(host, 'section', 'focus-card');
-      const heading = el(journal, 'div', 'focus-top');
-      const h = el(heading, 'div', '');
-      el(h, 'h3', '', 'Занятия · ' + selected);
-      el(h, 'small', 'focus-muted', fmt(sum(totalFor(selected))) + ' всего');
-      btn(heading, '+ Занятие', () => openEditor(null), 'ns-button ns-primary');
+      // 6. Session Journal (.ns-card)
+      const journal = el(host, 'section', 'ns-card focus-journal-card');
+      const dayStudy = sumStudy(totalFor(selected));
+      const dayGym = sumGym(totalFor(selected));
+      const jHead = label(journal, `04 / ЖУРНАЛ · ${selected}`, `учёба ${fmt(dayStudy)}${dayGym ? ' · зал ' + fmt(dayGym) : ''}`);
+      if (canControl) btn(jHead, 'Занятие', () => openEditor(null), 'ns-button ns-primary focus-add-btn', 'plus');
 
       const records = (state.sessions || []).filter(r => r.date === selected && !r.deleted).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
       if (state.isRunning && selected === state.currentDate) {
-        el(journal, 'p', 'focus-live', '● ' + (active.name || 'Занятие') + ' · сейчас идёт. Для изменения времени сначала заверши сессию.');
+        el(journal, 'p', 'focus-live', '● ' + (active.name || 'Занятие') + ' · сессия активна. Чтобы изменить время, сначала заверши её.');
       }
       if (!records.length) {
-        el(journal, 'p', 'focus-muted', 'Здесь появятся завершённые занятия. Можно добавить пропущенное вручную.');
+        el(journal, 'p', 'ns-week-empty', 'За этот день пока нет завершённых сессий. Можно добавить вручную или синхронизировать Lyfta.');
       }
       records.forEach(r => {
-        const s = (state.subjects || []).find(sub => sub.id === r.subject);
+        const s = subjects.find(sub => sub.id === r.subject);
         const row = el(journal, 'div', 'focus-session');
-        const details = el(row, 'div', '');
-        const nameEl = el(details, 'strong', '', s?.name || r.subject);
-        nameEl.style.color = s?.color || '#fff';
-        el(details, 'div', 'focus-muted', r.startedAt ? (timeStr(r.startedAt) + ' — ' + timeStr(r.endedAt)) : 'Без времени начала · сохранённая сумма');
-        if (r.note) el(details, 'small', 'focus-muted', r.note);
-        el(row, 'strong', '', fmt(r.durationMs));
-        btn(row, 'Править', () => openEditor(r), 'ns-button');
-        const remove = btn(row, '×', () => {
-          if (remove.dataset.confirm !== 'yes') {
-            remove.dataset.confirm = 'yes';
-            const sp = remove.querySelector('span');
-            if (sp) sp.textContent = 'Удалить?'; else remove.textContent = 'Удалить?';
-            return;
-          }
-          act(['delete-session', r.id, '--revision', String(state.revision)]);
-        }, 'ns-button');
-        remove.title = 'Удалить с возможностью восстановления';
+        const dot = el(row, 'i', 'focus-session-dot');
+        dot.style.background = s?.color || '#eae9e4';
+        const details = el(row, 'div', 'focus-session-info');
+        const titleRow = el(details, 'div', 'focus-session-title');
+        el(titleRow, 'strong', '', s?.name || r.subject);
+        el(titleRow, 'span', 'focus-session-time', r.startedAt ? (timeStr(r.startedAt) + ' — ' + timeStr(r.endedAt)) : 'без времени начала');
+        if (r.note) el(details, 'small', 'ns-muted', r.note);
+        el(row, 'strong', 'focus-session-dur', fmt(r.durationMs));
+        if (canControl) {
+          const actions = el(row, 'div', 'focus-session-actions');
+          btn(actions, 'Править', () => openEditor(r), 'ns-text-link');
+          const remove = btn(actions, '×', () => {
+            if (remove.dataset.confirm !== 'yes') {
+              remove.dataset.confirm = 'yes';
+              const sp = remove.querySelector('span');
+              if (sp) sp.textContent = 'Удалить?'; else remove.textContent = 'Удалить?';
+              return;
+            }
+            act(['delete-session', r.id, '--revision', String(state.revision)]);
+          }, 'ns-text-link focus-del-btn');
+          remove.title = 'Удалить с возможностью восстановления';
+        }
       });
 
-      const deleted = (state.sessions || []).filter(r => r.date === selected && r.deleted);
+      const deleted = canControl ? (state.sessions || []).filter(r => r.date === selected && r.deleted) : [];
       if (deleted.length) {
-        const bin = el(journal, 'details', 'focus-bin');
+        const bin = el(journal, 'details', 'ns-completed focus-bin');
         el(bin, 'summary', '', 'Удалённые · ' + deleted.length);
         deleted.forEach(r => {
-          btn(bin, 'Восстановить ' + ((state.subjects || []).find(s => s.id === r.subject)?.name || r.subject) + ' · ' + fmt(r.durationMs), () => act(['restore-session', r.id, '--revision', String(state.revision)]), 'ns-button');
+          btn(bin, 'Восстановить ' + (subjects.find(s => s.id === r.subject)?.name || r.subject) + ' · ' + fmt(r.durationMs), () => act(['restore-session', r.id, '--revision', String(state.revision)]), 'ns-text-link');
         });
       }
 
       // 7. Footer
       const foot = el(host, 'div', 'focus-footer');
-      el(foot, 'span', 'focus-muted', 'Всё хранится на ноутбуке · день с 05:00');
-      btn(foot, 'Дневная заметка ↗', () => this.p.open('02_Log/Days/' + selected + '.md'), 'ns-button');
-      btn(foot, 'Обновить', refresh, 'ns-button');
+      el(foot, 'span', 'ns-muted', 'Локальное хранилище · учебный день начинается в 05:00');
+      const footLinks = el(foot, 'div', 'focus-footer-links');
+      btn(footLinks, 'Дневная заметка', () => this.p.open('02_Log/Days/' + selected + '.md'), 'ns-text-link', 'arrow-up-right');
+      btn(footLinks, 'Обновить', () => refresh(true), 'ns-text-link', 'rotate-cw');
     };
 
     refresh(true);
 
     const ticker = window.setInterval(() => {
-      if (document.hidden || !host.isConnected || !host.offsetParent || !state || editing) return;
+      if (!canControl || document.hidden || !host.isConnected || !host.offsetParent || !state || editing) return;
       if (state.isRunning && liveLabel) {
         const extra = Date.now() - loadedAt;
         let elapsed = state.elapsedMs + extra;
         if (state.mode === 'pomodoro') elapsed = Math.min(elapsed, state.pomoRemainingMs);
         liveLabel.textContent = clock(elapsed);
-        if (liveTotal) liveTotal.textContent = 'Текущая сессия · всего сегодня ' + fmt(sum(state.liveTotals) + elapsed - state.elapsedMs);
+        const liveStudyTotal = sumStudy(state.liveTotals) + (state.activeSubjectId !== 'gym' ? (elapsed - state.elapsedMs) : 0);
+        if (liveTotal) liveTotal.textContent = `Текущая сессия идёт.\nВсего учёбы и кода сегодня: ${fmt(liveStudyTotal)}`;
+        if (liveGoalFill) {
+          const goalMs = Math.max(60000, (state.dailyGoalMinutes || 420) * 60000);
+          liveGoalFill.style.width = `${Math.min(100, (liveStudyTotal / goalMs) * 100)}%`;
+        }
       }
     }, 1000);
 
     const poller = window.setInterval(() => {
-      if (!document.hidden && host.isConnected && host.offsetParent && !editing && !host.contains(document.activeElement)) refresh();
+      if (!document.hidden && host.isConnected && host.offsetParent && !editing && !syncingGym && !host.contains(document.activeElement)) refresh();
     }, 15000);
 
     return () => {
       window.clearInterval(ticker);
       window.clearInterval(poller);
     };
+  }
+  practice(shell, d) {
+    const wheel=d.wheelSectors||[];
+    const avg=wheel.length?(wheel.reduce((a,s)=>a+s.score,0)/wheel.length).toFixed(1):'0.0';
+    const redCount=wheel.filter(s=>s.score<=5).length;
+    const headCard=card(shell,'ns-practice-hero');
+    const headRow=label(headCard,'05 / ПРАКТИКА МО КОВАЛЯ',`СРЕДНИЙ БАЛЛ ${avg} · КРАСНАЯ ЗОНА ${redCount}`);
+    const headActions=element(headRow,'div','ns-practice-actions');
+    button(headActions,'+ Сфера',()=>new WheelEditModal(this.p,wheel,-1).open(),'ns-button','plus');
+    if(d.wheelPath)button(headActions,'Открыть файл ↗',()=>this.p.open(d.wheelPath),'ns-text-link');
+    const body=element(headCard,'div','ns-wheel-layout');
+    const svgBox=element(body,'div','ns-wheel-chart');
+    if(wheel.length){
+      const ns='http://www.w3.org/2000/svg', w=420, h=330, cx=210, cy=165, maxR=92;
+      const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.classList.add('ns-wheel-svg');
+      const mk=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
+      for(let r=2;r<=10;r+=2){
+        svg.appendChild(mk('circle',{cx,cy,r:(maxR*r)/10,class:'ns-wheel-ring'}));
+      }
+      const n=wheel.length, pts=[];
+      wheel.forEach((s,i)=>{
+        const ang=-Math.PI/2+(2*Math.PI*i)/n;
+        const x2=cx+Math.cos(ang)*maxR, y2=cy+Math.sin(ang)*maxR;
+        svg.appendChild(mk('line',{x1:cx,y1:cy,x2:x2.toFixed(1),y2:y2.toFixed(1),class:'ns-wheel-axis'}));
+        const vr=maxR*(s.score/10), px=cx+Math.cos(ang)*vr, py=cy+Math.sin(ang)*vr;
+        pts.push([px,py,s]);
+        const lx=cx+Math.cos(ang)*(maxR+20), ly=cy+Math.sin(ang)*(maxR+18);
+        const anchor=Math.cos(ang)>0.25?'start':Math.cos(ang)<-0.25?'end':'middle';
+        const shortName=s.name.replace(/\s*\([^)]*\)/g,'').trim();
+        const txt=mk('text',{x:lx.toFixed(1),y:ly.toFixed(1),'text-anchor':anchor,'dominant-baseline':'middle',class:`ns-wheel-label ${s.score<=5?'is-red':''}`});
+        txt.textContent=`${shortName} · ${s.score}`;
+        svg.appendChild(txt);
+      });
+      svg.appendChild(mk('polygon',{points:pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' '),class:'ns-wheel-poly'}));
+      pts.forEach(([x,y,s],idx)=>{
+        const dot=mk('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:s.score<=5?4.2:3.2,class:`ns-wheel-dot ${s.score<=5?'is-red':''}`});
+        dot.addEventListener('click',()=>new WheelEditModal(this.p,wheel,idx).open());
+        svg.appendChild(dot);
+      });
+      svgBox.appendChild(svg);
+    }else{
+      const empty=element(svgBox,'div','ns-empty');element(empty,'strong','','Колесо баланса пока не заполнено');element(empty,'span','','Создай файл или нажми «+ Сфера».');
+    }
+    const list=element(body,'div','ns-wheel-list');
+    wheel.forEach((s,idx)=>{
+      const row=element(list,'div',`ns-wheel-item ${s.score<=5?'is-red':s.score===6?'is-warn':'is-ok'}`);
+      row.style.animationDelay=`${idx*30}ms`;
+      const top=element(row,'div','ns-wheel-item-top');
+      const title=element(top,'div','ns-wheel-item-title');
+      element(title,'span','ns-wheel-zone',wheelZone(s.score));
+      element(title,'strong','',s.name);
+      const stepper=element(top,'div','ns-wheel-stepper');
+      button(stepper,'−',()=>{if(s.score>1){const next=wheel.map((x,i)=>i===idx?{...x,score:x.score-1}:x);return this.p.saveWheel(next);}},'ns-step-btn');
+      element(stepper,'span','ns-wheel-score',`${s.score}/10`);
+      button(stepper,'+',()=>{if(s.score<10){const next=wheel.map((x,i)=>i===idx?{...x,score:x.score+1}:x);return this.p.saveWheel(next);}},'ns-step-btn');
+      button(stepper,'',()=>new WheelEditModal(this.p,wheel,idx).open(),'ns-step-btn ns-edit-btn','pencil');
+      const bar=element(row,'div','ns-wheel-bar');element(bar,'i','').style.width=`${s.score*10}%`;
+      if(s.step)element(row,'p','ns-wheel-step',`→ ${s.step}`);
+      if(s.pain||s.ideal){
+        const det=element(row,'details','ns-wheel-more');
+        element(det,'summary','','Минус и 10/10');
+        if(s.pain)element(det,'p','ns-wheel-meta',`Минус: ${s.pain}`);
+        if(s.ideal)element(det,'p','ns-wheel-meta ns-wheel-ideal',`10/10: ${s.ideal}`);
+      }
+    });
+
+    const hub=card(shell,'ns-practice-hub');
+    const hubHead=label(hub,'ВСЕ ЗАПОЛНЕННЫЕ УПРАЖНЕНИЯ МО',`${(d.practiceNotes||[]).length} МАТ.`);
+    button(hubHead,'Кодекс МО (37 лекций) ↗',()=>this.p.open('03_Knowledge/Мышление и Продуктивность/README.md'),'ns-text-link');
+    const grid=element(hub,'div','ns-practice-grid');
+    (d.practiceNotes||[]).forEach((item,idx)=>{
+      const b=button(grid,item.title,()=>this.p.open(item.path),'ns-practice-card','sparkles');
+      b.style.animationDelay=`${idx*40}ms`;
+      if(item.exercise)element(b,'small','',`${item.exercise}${item.updated?` · ${item.updated}`:''}`);
+    });
+    if(!(d.practiceNotes||[]).length)element(grid,'p','ns-muted','Здесь будут собираться все твои заполненные упражнения (type: mo-practice).');
   }
   navigation(d) {
     const c=element(this.root,'div','ns-nav-inner');
@@ -698,8 +983,7 @@ class SpaceUI {
     button(c,'Неделя',()=>this.p.activate('week'),'ns-nav-button','calendar-range');
     button(c,'Библиотека',()=>this.p.activate('library'),'ns-nav-button','library');
     button(c,'Фокус',()=>this.p.activate('focus'),'ns-nav-button','timer');
-    label(c,'PINNED / ПОД РУКОЙ');
-    [['Русский · компилятор','03_Knowledge/ЕГЭ/Русский/КОМПИЛЯТОР_РУССКОГО.md','spell-check'],['Математика · протокол','03_Knowledge/ЕГЭ/Математика/ПРОТОКОЛ_ОПЕРЕЖАЮЩЕГО_УДАРА.md','sigma'],['English · hub','03_Knowledge/English/ENGLISH_HUB.md','languages'],['Задачи & тренажёр','Tasks.md','list-checks']].forEach(([title,path,glyph])=>{if(this.p.app.vault.getAbstractFileByPath(path))button(c,title,()=>this.p.open(path),'ns-pin',glyph);});
+    button(c,'Практика',()=>this.p.activate('practice'),'ns-nav-button','compass');
     const inbox=button(c,'Входящие',()=>this.p.activate('library','00_Inbox/'),'ns-nav-inbox','inbox');element(inbox,'b','',String(d.inboxCount));
     button(c,'Поймать мысль',()=>new CaptureModal(this.p).open(),'ns-button ns-nav-capture','plus');
     const bottom=element(c,'div','ns-nav-bottom');element(bottom,'span','ns-small-dot');element(bottom,'span','','Твои данные. Твоё пространство.');
@@ -720,7 +1004,7 @@ class SpaceUI {
     const track=element(c,'div','ns-quick-track');label(track,'ЗАПИСАТЬ ЗА СЕГОДНЯ');
     button(track,'Учёба +30м',()=>this.p.track('ege_time',0.5),'ns-track-button','plus');
     button(track,'Код +30м',()=>this.p.track('work_time',0.5),'ns-track-button','plus');
-    button(track,d.todayFM.english_done?'English · готово':'English · отметить',()=>this.p.english(),`ns-track-button ${d.todayFM.english_done?'is-active':''}`,'check');
+    button(track,d.todayEnglishDone?'English · готово':'English · отметить',()=>this.p.english(),`ns-track-button ${d.todayEnglishDone?'is-active':''}`,'check');
     const inbox=element(c,'div','ns-inbox-widget');label(inbox,'INBOX / РАЗОБРАТЬ');
     const count=element(inbox,'div','ns-inbox-count');element(count,'strong','',pad(d.inboxCount));element(count,'span','','во входящих');
     d.library.filter(f=>f.path.startsWith('00_Inbox/')).slice(0,2).forEach(f=>button(inbox,f.basename,()=>this.p.open(f.path),'ns-inbox-note','file-text'));
@@ -746,7 +1030,16 @@ class NothingSpace extends Plugin {
     if(legacyKeys.some(key=>key in this.settings)){for(const key of legacyKeys)delete this.settings[key];await this.saveData(this.settings);}
     this.interfaces=new Set();this.cache=new Map();this.creating=new Map();this.refreshId=null;this.currentDay=dateKey();
     this.registerView(HOME,leaf=>new SpaceView(leaf,this,HOME));this.registerView(NAV,leaf=>new SpaceView(leaf,this,NAV));this.registerView(PULSE,leaf=>new SpaceView(leaf,this,PULSE));
-    this.registerMarkdownCodeBlockProcessor('nothing-space',(_,el,ctx)=>ctx.addChild(new InlineSpace(el,this)));
+    this.registerMarkdownCodeBlockProcessor('nothing-space',(_,el,ctx)=>ctx.addChild(new InlineSpace(el,this,'overview')));
+    this.registerMarkdownCodeBlockProcessor('nothing-space-focus',(_,el,ctx)=>ctx.addChild(new InlineSpace(el,this,'focus')));
+    this.registerEvent(this.app.workspace.on('file-open',file=>{
+      if(file?.path==='Фокус.md'){
+        const leaf=this.app.workspace.getMostRecentLeaf();
+        if(leaf&&leaf.view?.file?.path==='Фокус.md'){
+          leaf.setViewState({type:HOME,active:true}).then(()=>{if(leaf.view?.ui)return leaf.view.ui.go('focus');}).catch(report);
+        }else this.activate('focus').catch(report);
+      }
+    }));
     const commands=[
       ['open','Открыть SPACE',()=>this.activate(),[{modifiers:['Mod','Alt'],key:'Home'}]],
       ['capture','Быстрый захват',()=>new CaptureModal(this).open(),[{modifiers:['Mod','Shift'],key:' '}]],
@@ -754,6 +1047,7 @@ class NothingSpace extends Plugin {
       ['week','Открыть план недели',()=>this.openWeek()],
       ['library','Открыть библиотеку',()=>this.activate('library')],
       ['focus','Открыть Фокус',()=>this.activate('focus'),[{modifiers:['Mod','Alt'],key:'f'}]],
+      ['practice','Открыть Практику МО',()=>this.activate('practice')],
       ['random','Случайный конспект',()=>this.randomNote()],
       ['sidebars','Показать боковые панели',()=>this.showSidebars()]
     ];
@@ -774,26 +1068,34 @@ class NothingSpace extends Plugin {
   async refresh(){this.cache.clear();await Promise.all([...this.interfaces].map(ui=>ui.refresh()));}
   async snapshot() {
     const files=this.app.vault.getMarkdownFiles(),today=dateKey(),start=monday(today),end=shift(start,6);
-    const source=files.filter(f=>!f.path.startsWith('Archive/')&&!f.path.startsWith('System/')&&(
-      f.path.startsWith(DAY)||f.path.startsWith(WEEK)||f.path==='Tasks.md'||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/')||f.path.startsWith('03_Knowledge/ЕГЭ/Русский/Номера/')||
+    const source=files.filter(f=>!f.path.startsWith('Archive/')&&(!f.path.startsWith('System/')||f.path.startsWith('System/Practice/'))&&(
+      f.path.startsWith(DAY)||f.path.startsWith(WEEK)||f.path==='Tasks.md'||f.path===WHEEL_PATH||f.path.startsWith('System/Practice/')||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/')||f.path.startsWith('03_Knowledge/ЕГЭ/Русский/Номера/')||
+      this.app.metadataCache.getFileCache?.(f)?.frontmatter?.type==='mo-practice'||
       this.app.metadataCache.getFileCache?.(f)?.tags?.some(t=>['#focus','#q1'].includes(t.tag))));
     const entries=await Promise.all(source.map(async f=>{
       const version=`${f.stat.mtime}:${f.stat.size}`,cached=this.cache.get(f.path);if(cached?.version===version)return cached;
-      const content=await this.app.vault.cachedRead(f),entry={version,file:f,fm:frontmatter(content),tasks:parseTasks(content,f.path)};this.cache.set(f.path,entry);return entry;
+      const content=await this.app.vault.cachedRead(f),fm=frontmatter(content),wheel=(f.path===WHEEL_PATH||fm.type==='mo-practice')?parseWheel(content):null;
+      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel};this.cache.set(f.path,entry);return entry;
     }));
     const tasks=entries.flatMap(e=>e.tasks),daily=entries.filter(e=>e.file.path.startsWith(DAY));
     const weekTasks=tasks.filter(t=>t.date>=start&&t.date<=end&&(t.path.startsWith(DAY)||t.path.startsWith(WEEK)));
     const focusTasks=tasks.filter(t=>t.focus&&(!t.date||t.date===today));
     const todayTasks=tasks.filter(t=>((t.date===today&&(t.path.startsWith(DAY)||t.path.startsWith(WEEK)))||focusTasks.includes(t)));
+    const weekEngTasks=new Map();
+    for(const t of tasks)if(t.path.startsWith(WEEK)&&t.date&&isEnglishTask(t))weekEngTasks.set(t.date,t);
     const activity={};const at=key=>(activity[key]||(activity[key]={done:0,hours:0,english:false,gym:0}));
     for(const t of tasks)if(t.date&&t.done)at(t.date).done++;
+    for(const [key,t] of weekEngTasks)at(key).english=t.done;
     let weekEge=0,weekWork=0,weekEnglish=0,todayFM={};
     daily.forEach(({file,fm})=>{
       const key=file.basename;if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return;
-      Object.assign(at(key),{hours:(Number(fm.ege_time)||0)+(Number(fm.work_time)||0),english:fm.english_done===true,gym:Number(fm.gym_weight)||0});
+      const english=weekEngTasks.has(key)?weekEngTasks.get(key).done:(fm.english_done===true);
+      Object.assign(at(key),{hours:(Number(fm.ege_time)||0)+(Number(fm.work_time)||0),english,gym:Number(fm.gym_weight)||0});
       if(key===today)todayFM=fm;
-      if(key>=start&&key<=end){weekEge+=Number(fm.ege_time)||0;weekWork+=Number(fm.work_time)||0;if(fm.english_done===true)weekEnglish++;}
+      if(key>=start&&key<=end){weekEge+=Number(fm.ege_time)||0;weekWork+=Number(fm.work_time)||0;}
     });
+    for(let i=0;i<7;i++){const k=shift(start,i);if(activity[k]?.english)weekEnglish++;}
+    const todayEnglishDone=Boolean(activity[today]?.english);
     const activeDays=Object.entries(activity).filter(([key,s])=>key>=shift(today,-125)&&key<=today&&(s.done>0||s.hours>0||s.english||s.gym>0)).length;
     const library=this.app.vault.getFiles().filter(f=>['md','canvas','base'].includes(f.extension)&&(f.path.startsWith('03_Knowledge/')||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/'))).sort((a,b)=>b.stat.mtime-a.stat.mtime||a.path.localeCompare(b.path));
     const candidates=library.filter(f=>f.path.startsWith('03_Knowledge/'));
@@ -804,14 +1106,19 @@ class NothingSpace extends Plugin {
       const canvas=this.app.vault.getFiles().find(f=>f.extension==='canvas'&&f.basename===`Номер ${num}`);
       const quizzes=e.tasks.filter(t=>/https?:\/\//.test(t.text));
       const vocab=[];for(const base of (VOCAB_MAP[num]||[])){const f=files.find(x=>x.path===base||x.path===`${base}.md`);if(f)vocab.push(...parseTasks(await this.app.vault.cachedRead(f),f.path));}
-      return {num,title:e.file.basename.replace(/^Задание\s*\d+\s*/,'').replace(/\.md$/,''),path:e.file.path,last_check:last,daysAgo:daysSince(last,today),canvas:canvas?.path||null,quizzes,vocab,quizTotal:quizzes.length,quizOpen:quizzes.filter(t=>!t.done).length};
+      const doc=DOC_MAP[num]?(files.find(x=>x.path===DOC_MAP[num])?.path||null):null;
+      return {num,title:e.file.basename.replace(/^Задание\s*\d+\s*/,'').replace(/\.md$/,''),path:e.file.path,last_check:last,daysAgo:daysSince(last,today),canvas:canvas?.path||null,doc,quizzes,vocab:sortVocab(vocab),quizTotal:quizzes.length,quizOpen:quizzes.filter(t=>!t.done).length};
     }))).sort((a,b)=>(a.last_check===today)-(b.last_check===today)||b.daysAgo-a.daysAgo||a.num-b.num);
     const reviewDoneToday=reviewItems.filter(x=>x.last_check===today).length;
     const scores=entries.filter(e=>e.file.path.startsWith(WEEK)).map(e=>{
       const values={};for(const key of ['rus_score','math_score','inf_score']){const nums=scoreValues(e.fm[key]);if(nums.length)values[key]=nums.reduce((a,b)=>a+b,0)/nums.length;}
       return {path:e.file.path,week:e.file.basename,values};
     }).filter(e=>Object.keys(e.values).length).sort((a,b)=>a.week.localeCompare(b.week));
-    return {today,todayFM,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length};
+    const wheelEntry=entries.find(e=>e.file.path===WHEEL_PATH)||entries.find(e=>e.fm.type==='mo-practice'&&e.wheel?.length);
+    const practiceNotes=entries.filter(e=>e.fm.type==='mo-practice').map(e=>({
+      path:e.file.path,title:e.file.basename,exercise:e.fm.exercise||'',updated:isoDate(e.fm.updated)||''
+    })).sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')||a.title.localeCompare(b.title));
+    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],practiceNotes};
   }
   async activate(tab='overview',folder) {
     let leaf=this.app.workspace.getLeavesOfType(HOME)[0];
@@ -864,7 +1171,34 @@ class NothingSpace extends Plugin {
     await this.app.vault.create(path,`---\ntype: inbox\ncreated: ${dateKey(now)}\ncssclasses: [space-note]\n---\n\n${text.trim()}\n`);await this.refresh();new Notice('Мысль сохранена во входящие');
   }
   async track(key,hours){if(!['ege_time','work_time'].includes(key))return;const f=await this.ensureDay();await this.app.vault.process(f,content=>setNumber(content,key,n=>n+hours));await this.refresh();new Notice('Записано 30 минут');}
-  async english(){const f=await this.ensureDay();await this.app.fileManager.processFrontMatter(f,fm=>{fm.english_done=fm.english_done!==true;});await this.refresh();}
+  async english(){
+    const today=dateKey(),wk=weekKey(today),weekPath=`${WEEK}${wk}.md`;
+    const weekFile=await this.ensure(weekPath,weekContent(wk));
+    let toggledDone=false;
+    await this.app.vault.process(weekFile,content=>{
+      const found=parseTasks(content,weekPath).find(t=>t.date===today&&isEnglishTask(t));
+      if(found){
+        const rows=content.split('\n');
+        toggledDone=!found.done;
+        rows[found.row]=rows[found.row].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX/\-](\])/,(_,a,b)=>`${a}${toggledDone?'x':' '}${b}`);
+        return rows.join('\n');
+      }
+      toggledDone=true;
+      const rows=content.split('\n'),idx=rows.findIndex(r=>/^#{1,6}\s/.test(r)&&r.includes(today));
+      if(idx>=0)return appendSection(content,rows[idx],'- [x] Английский');
+      const dow=DAYS[(fromKey(today).getDay()+6)%7];
+      return `${content.trimEnd()}\n\n#### ${dow} — ${today}\n- [x] Английский\n`;
+    });
+    await this.refresh();
+    new Notice(toggledDone?'English отмечен в плане недели':'Отметка English снята');
+  }
+  async saveWheel(sectors){
+    const path=WHEEL_PATH;
+    const base=`---\ncssclasses: [space-note]\ntype: mo-practice\nexercise: "Л1. У2. Колесо баланса"\nupdated: ${dateKey()}\n---\n# Колесо баланса\n\n[[Dashboard|← SPACE]] · [[Фокус|Фокус]] · [[03_Knowledge/Мышление и Продуктивность/README|Кодекс МО]]\n\n## Срез · ${dateKey()}\n\n## Разбор по сферам\n\n## История замеров\n`;
+    const f=await this.ensure(path,base);
+    await this.app.vault.process(f,content=>serializeWheel(content,sectors,dateKey()));
+    await this.refresh();
+  }
   async markReview(item){const f=this.app.vault.getAbstractFileByPath(item.path);if(!(f instanceof TFile))throw new Error('Файл повторения не найден');await this.app.fileManager.processFrontMatter(f,fm=>{fm.last_check=dateKey();});await this.refresh();new Notice(`№${item.num} отмечено как повторённое`);}
   async openQuiz(item,quiz){const url=quiz.text.match(/https?:\/\/[^\s)]+/)?.[0];if(url)window.open(url,'_blank');if(quiz.done)return;const f=this.app.vault.getAbstractFileByPath(item.path);if(!(f instanceof TFile))return;await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=quiz.row;if(rows[i]!==quiz.raw){const found=parseTasks(content,item.path).find(t=>t.text===quiz.text);if(!found)throw new Error('Квиз изменился. Обнови экран.');i=found.row;}rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\])/, '$1x$2');return rows.join('\n');});await this.refresh();}
   async processVocab(item,task,success){const f=this.app.vault.getAbstractFileByPath(task.path);if(!(f instanceof TFile))throw new Error('Словарь не найден');const today=dateKey();await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=task.row;if(rows[i]!==task.raw){const found=parseTasks(content,task.path).find(t=>t.text===task.text);if(!found)throw new Error('Карточка изменилась. Обнови экран.');i=found.row;}const old=task.text,fails=Number(old.match(/\[fails:: (\d+)\]/)?.[1]||0),base=old.replace(/\[fails:: \d+\]/,'').replace(/ 🗓️\d{4}-\d{2}-\d{2}/,'').trim(),next=`${base} [fails:: ${success?fails:fails+1}] 🗓️${today}`;rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\]\s+).*/,(_,a,b)=>`${a}${success?'x':' '}${b}${next}`);return rows.join('\n');});for(const ui of this.interfaces){const key=`${item.num}:${today}`,s=ui.vocabState?.get(key);if(s)s.index++;}await this.refresh();new Notice(success?'Карточка засчитана':'Отметил ошибку — вернём её позже');}
@@ -872,4 +1206,4 @@ class NothingSpace extends Plugin {
   paintClock(){if(document.hidden)return;const text=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});for(const ui of this.interfaces)ui.root.querySelectorAll('.ns-clock').forEach(el=>{if(el.textContent!==text)el.textContent=text;});}
 }
 module.exports=NothingSpace;
-module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,SpaceUI,CaptureModal};
+module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,isEnglishTask,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,parseWheel,serializeWheel,SpaceUI,CaptureModal};

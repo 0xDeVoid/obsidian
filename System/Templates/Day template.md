@@ -15,7 +15,6 @@ week: "[[02_Log/Week/${wk}]]"
 work_time: 0
 ege_time: 0
 gym_weight: 0
-english_done: false
 cns_status: ok
 ---
 # ${dow} / ${key}
