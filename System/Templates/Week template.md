@@ -1,8 +1,18 @@
 <%*
 const match = /^(\d{4})-W(\d{2})$/.exec(tp.file.title);
-const start = match
-  ? window.moment().isoWeekYear(Number(match[1])).isoWeek(Number(match[2])).startOf('isoWeek')
-  : window.moment().startOf('isoWeek');
+let start;
+if (match) {
+  start = window.moment().isoWeekYear(Number(match[1])).isoWeek(Number(match[2])).startOf('isoWeek');
+} else {
+  const choices = [0, 1, 2].map(offset => {
+    const s = window.moment().add(offset, 'weeks').startOf('isoWeek');
+    const w = `${s.isoWeekYear()}-W${String(s.isoWeek()).padStart(2, '0')}`;
+    const tag = offset === 0 ? 'Эта неделя' : offset === 1 ? 'Следующая неделя' : 'Через 2 недели';
+    return { offset, s, label: `${tag} (${w} · ${s.format('DD.MM')} — ${s.clone().add(6, 'days').format('DD.MM')})` };
+  });
+  const picked = await tp.system.suggester(choices.map(c => c.label), choices.map(c => c.offset), false, 'Выбери неделю');
+  start = window.moment().add(typeof picked === 'number' ? picked : 0, 'weeks').startOf('isoWeek');
+}
 const wk = `${start.isoWeekYear()}-W${String(start.isoWeek()).padStart(2, '0')}`;
 if (tp.file.title !== wk) { try { await tp.file.rename(wk); } catch (_) {} }
 const first = start.format('YYYY-MM-DD');

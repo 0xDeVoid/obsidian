@@ -10,6 +10,13 @@ const PULSE = 'nothing-space-pulse';
 const DAY = '02_Log/Days/';
 const WEEK = '02_Log/Week/';
 const WHEEL_PATH = 'System/Practice/Колесо баланса.md';
+const EXAMS_PATH = 'System/Practice/Пробники.md';
+const EXAM_SUBJECTS = [
+  { id: 'math', name: 'Математика', short: 'Матан', count: 19, maxPrimary: 32 },
+  { id: 'rus', name: 'Русский', short: 'Русский', count: 27, maxPrimary: 50 },
+  { id: 'inf', name: 'Информатика', short: 'Инфа', count: 27, maxPrimary: 29 }
+];
+const BUG_TAGS = ['Глитч', 'Формула', 'Метод', 'Не знаю', 'Сомнения ?'];
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const DEFAULTS = { openOnStartup: true };
 const LIBRARY_SPACES = [
@@ -182,6 +189,113 @@ function serializeWheel(content, sectors, today=dateKey()) {
   }
   return out;
 }
+function parseExamNums(str) {
+  if (!str || /^[—\-–\s]+$/.test(str)) return [];
+  return [...new Set(String(str).split(/[,;\s]+/).map(x => Number(x.replace(/^№/, ''))).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
+}
+function parseExams(content) {
+  const subjects = { math: { bugs: [], history: [] }, rus: { bugs: [], history: [] }, inf: { bugs: [], history: [] } };
+  let curSub = null, curSec = null;
+  const rows = String(content || '').split('\n');
+  for (let i = 0; i < rows.length; i++) {
+    const raw = rows[i].replace(/\r$/, ''), line = raw.trim();
+    if (!line) continue;
+    const h2 = /^##\s+(.+)$/.exec(line);
+    if (h2) {
+      const t = h2[1].toLowerCase();
+      curSub = EXAM_SUBJECTS.find(s => t.includes(s.name.toLowerCase()) || t.includes(s.short.toLowerCase()))?.id || null;
+      curSec = null;
+      continue;
+    }
+    const h3 = /^###\s+(.+)$/.exec(line);
+    if (h3 && curSub) {
+      const t = h3[1].toLowerCase();
+      curSec = t.includes('ошиб') ? 'bugs' : t.includes('истор') ? 'history' : null;
+      continue;
+    }
+    if (!curSub || !curSec) continue;
+    if (curSec === 'bugs') {
+      const bm = /^-\s+\[([ xX])\]\s+(?:№\s*(\d+)\s+)?(?:\[([^\]]+)\]\s*)?(.+)$/.exec(line);
+      if (!bm) continue;
+      let rest = bm[4].trim(), date = '', source = '';
+      const dm = /^(.*?)\s*\((\d{4}-\d{2}-\d{2})\)\s*$/.exec(rest);
+      if (dm) { rest = dm[1].trim(); date = dm[2]; }
+      const sep = rest.lastIndexOf('·');
+      if (sep > 0) { source = rest.slice(sep + 1).trim(); rest = rest.slice(0, sep).trim(); }
+      subjects[curSub].bugs.push({
+        id: `${curSub}:${i}`, row: i, subject: curSub, done: /x/i.test(bm[1]),
+        num: bm[2] ? Number(bm[2]) : null, tag: bm[3]?.trim() || 'Метод',
+        note: rest, source, date, raw
+      });
+    } else if (curSec === 'history') {
+      const hm = /^-\s+\*\*(\d{4}-\d{2}-\d{2})\s*·\s*([^*]+)\*\*\s*\|\s*`?(\d+)\s*\/\s*(\d+)`?\s*\(`?(\d+)(?:\s*б\.?)?`?\)(.*)$/.exec(line);
+      if (!hm) continue;
+      const tail = hm[6] || '';
+      const errors = parseExamNums(tail.match(/Ошибки:\s*`?([^|`\n]+)`?/i)?.[1]);
+      const doubts = parseExamNums(tail.match(/Сомнения:\s*`?([^|`\n]+)`?/i)?.[1]);
+      subjects[curSub].history.push({
+        id: `${curSub}:h:${i}`, row: i, subject: curSub, date: hm[1], title: hm[2].trim(),
+        primary: Number(hm[3]), maxPrimary: Number(hm[4]), score: Number(hm[5]),
+        errors, doubts, raw
+      });
+    }
+  }
+  return subjects;
+}
+function serializeExams(subjects, today = dateKey()) {
+  const wk = weekKey(today);
+  const blocks = EXAM_SUBJECTS.map(sub => {
+    const data = subjects[sub.id] || { bugs: [], history: [] };
+    const bugLines = data.bugs.map(b => {
+      const numPart = b.num ? `№${pad(b.num)} ` : '';
+      const tagPart = `[${b.tag || 'Метод'}] `;
+      const srcPart = b.source ? ` · ${b.source}` : '';
+      const datePart = b.date ? ` (${b.date})` : '';
+      return `- [${b.done ? 'x' : ' '}] ${numPart}${tagPart}${b.note || 'Без описания'}${srcPart}${datePart}`;
+    });
+    const histSorted = [...data.history].sort((a, b) => b.date.localeCompare(a.date));
+    const histLines = histSorted.map(e => {
+      const errStr = e.errors?.length ? e.errors.join(', ') : '—';
+      const dbtStr = e.doubts?.length ? e.doubts.join(', ') : '—';
+      return `- **${e.date} · ${e.title}** | \`${e.primary}/${e.maxPrimary}\` (\`${e.score} б.\`) | Ошибки: \`${errStr}\` | Сомнения: \`${dbtStr}\``;
+    });
+    return `## ${sub.name}\n\n### Ошибки и ремонт\n${bugLines.join('\n')}${bugLines.length ? '\n' : ''}\n### История пробников\n${histLines.join('\n')}${histLines.length ? '\n' : ''}`;
+  });
+  return `---\ncssclasses: [space-note]\ntype: exams-tracker\nupdated: ${today}\n---\n# Пробники и радар ошибок\n\n[[Dashboard|← SPACE]] · [[${WEEK}${wk}|План недели]]\n\n${blocks.join('\n')}`;
+}
+function computeExamMatrix(subjectMeta, subjectData) {
+  const bugs = subjectData?.bugs || [], history = subjectData?.history || [];
+  const sortedHistory = [...history].sort((a, b) => a.date.localeCompare(b.date));
+  const maxNum = Math.max(subjectMeta.count, ...bugs.map(b => b.num || 0), ...sortedHistory.flatMap(e => [...e.errors, ...e.doubts]));
+  const latest = sortedHistory.at(-1) || null;
+  const prev = sortedHistory.length > 1 ? sortedHistory.at(-2) : null;
+  const tiles = [];
+  for (let n = 1; n <= maxNum; n++) {
+    const numBugs = bugs.filter(b => b.num === n);
+    const activeBugs = numBugs.filter(b => !b.done);
+    const resolvedBugs = numBugs.filter(b => b.done);
+    const histFails = sortedHistory.filter(e => e.errors.includes(n)).length;
+    const standaloneFails = numBugs.filter(b => !sortedHistory.some(e => e.title === b.source && e.errors.includes(n))).length;
+    const failCount = histFails + standaloneFails;
+    const inLatestError = latest ? latest.errors.includes(n) : false;
+    const inLatestDoubt = latest ? latest.doubts.includes(n) : false;
+    let status = 'idle';
+    if (activeBugs.length > 0 || inLatestError) status = 'bug';
+    else if (inLatestDoubt) status = 'warn';
+    else if (sortedHistory.length > 0 && (failCount > 0 || resolvedBugs.length > 0)) status = 'recovered';
+    else if (resolvedBugs.length > 0) status = 'warn';
+    else if (sortedHistory.length > 0) status = 'ok';
+    tiles.push({ num: n, status, failCount, activeCount: activeBugs.length, inLatestError, inLatestDoubt });
+  }
+  const activeCount = bugs.filter(b => !b.done).length;
+  const glitchLatest = latest
+    ? bugs.filter(b => b.tag === 'Глитч' && (b.source === latest.title || b.date === latest.date)).length
+    : bugs.filter(b => !b.done && b.tag === 'Глитч').length;
+  const bugTiles = tiles.filter(t => t.status === 'bug').length;
+  const warnTiles = tiles.filter(t => t.status === 'warn').length;
+  const cleanCount = tiles.filter(t => t.status === 'ok' || t.status === 'recovered').length;
+  return { count: maxNum, tiles, latest, prev, sortedHistory, activeCount, glitchLatest, bugTiles, warnTiles, cleanCount };
+}
 function element(parent, tag, cls, text) {
   const el=document.createElement(tag);if(cls) el.className=cls;if(text!==undefined) el.textContent=String(text);parent.appendChild(el);return el;
 }
@@ -266,6 +380,114 @@ class WheelEditModal extends Modal {
   }
   onClose(){this.contentEl.empty();}
 }
+class ExamModal extends Modal {
+  constructor(plugin, subjectId = 'math') { super(plugin.app); this.plugin = plugin; this.subjectId = subjectId; }
+  onOpen() {
+    this.modalEl.addClass('ns-modal ns-exam-modal');
+    const c = this.contentEl;
+    label(c, 'EXAMS / ERROR RADAR', 'НОВЫЙ ПРОБНИК');
+    element(c, 'h2', 'ns-modal-title', 'Зафиксировать срез');
+
+    let subjectId = this.subjectId;
+    const selected = new Map(); // num -> { kind: 'error' | 'doubt', tag: string, note: string }
+    const seg = element(c, 'div', 'ns-segment');
+    const segBtns = new Map();
+
+    const metaRow = element(c, 'div', 'ns-exam-modal-row');
+    const titleWrap = element(metaRow, 'div', 'ns-exam-field');
+    element(titleWrap, 'div', 'ns-field-label', 'Вариант / Источник');
+    const titleIn = input(titleWrap, 'Напр: Школково №8 или ФИПИ');
+    const dateWrap = element(metaRow, 'div', 'ns-exam-field ns-exam-field-sm');
+    element(dateWrap, 'div', 'ns-field-label', 'Дата');
+    const dateIn = element(dateWrap, 'input', 'ns-input'); dateIn.type = 'date'; dateIn.value = dateKey();
+
+    const scoreRow = element(c, 'div', 'ns-exam-modal-row');
+    const primWrap = element(scoreRow, 'div', 'ns-exam-field');
+    const primLbl = element(primWrap, 'div', 'ns-field-label', 'Первичный балл');
+    const primIn = element(primWrap, 'input', 'ns-input'); primIn.type = 'number'; primIn.min = '0'; primIn.placeholder = '0';
+    const secWrap = element(scoreRow, 'div', 'ns-exam-field');
+    element(secWrap, 'div', 'ns-field-label', 'Тестовый балл (0–100)');
+    const secIn = element(secWrap, 'input', 'ns-input'); secIn.type = 'number'; secIn.min = '0'; secIn.max = '100'; secIn.placeholder = '0';
+
+    element(c, 'div', 'ns-field-label', 'Нажми на номера сбоев (1 клик — ошибка, 2 клика — сомнение ?)');
+    const numGrid = element(c, 'div', 'ns-exam-pick-grid');
+    const detailWrap = element(c, 'div', 'ns-exam-pick-details');
+
+    const renderDetails = () => {
+      detailWrap.replaceChildren();
+      const nums = [...selected.keys()].sort((a, b) => a - b);
+      if (!nums.length) {
+        element(detailWrap, 'p', 'ns-muted', 'Кликни по номерам выше, чтобы сразу указать тег причины.');
+        return;
+      }
+      nums.forEach(n => {
+        const entry = selected.get(n);
+        const row = element(detailWrap, 'div', `ns-exam-pick-row is-${entry.kind}`);
+        element(row, 'strong', 'ns-exam-pick-num', `№${pad(n)}`);
+        const tagsBox = element(row, 'div', 'ns-exam-pick-tags');
+        const tagList = entry.kind === 'doubt' ? ['Сомнения ?'] : ['Глитч', 'Формула', 'Метод', 'Не знаю'];
+        tagList.forEach(tag => {
+          button(tagsBox, tag, () => { entry.tag = tag; renderDetails(); }, `ns-tag-pill ${entry.tag === tag ? 'is-active' : ''}`);
+        });
+        const noteIn = input(row, entry.kind === 'doubt' ? 'В чем сомневался…' : 'Суть бага в 3 словах…', 'ns-input ns-exam-pick-note');
+        noteIn.value = entry.note || '';
+        noteIn.addEventListener('input', () => { entry.note = noteIn.value; });
+      });
+    };
+
+    const renderGrid = () => {
+      numGrid.replaceChildren();
+      const sub = EXAM_SUBJECTS.find(s => s.id === subjectId) || EXAM_SUBJECTS[0];
+      primLbl.textContent = `Первичный балл (из ${sub.maxPrimary})`;
+      for (let n = 1; n <= sub.count; n++) {
+        const st = selected.get(n);
+        const cls = `ns-matrix-tile ${st ? (st.kind === 'error' ? 'is-bug' : 'is-warn') : 'is-idle'}`;
+        const tile = button(numGrid, pad(n), () => {
+          if (!selected.has(n)) selected.set(n, { kind: 'error', tag: 'Метод', note: '' });
+          else if (selected.get(n).kind === 'error') selected.set(n, { kind: 'doubt', tag: 'Сомнения ?', note: selected.get(n).note || '' });
+          else selected.delete(n);
+          renderGrid();
+          renderDetails();
+        }, cls);
+        if (st?.kind === 'doubt') element(tile, 'small', 'ns-tile-badge', '?');
+      }
+    };
+
+    const switchSubject = id => {
+      subjectId = id;
+      selected.clear();
+      segBtns.forEach((b, k) => b.classList.toggle('is-active', k === id));
+      renderGrid();
+      renderDetails();
+    };
+    EXAM_SUBJECTS.forEach(s => {
+      segBtns.set(s.id, button(seg, s.name, () => switchSubject(s.id), `ns-segment-button ${s.id === subjectId ? 'is-active' : ''}`));
+    });
+    switchSubject(subjectId);
+
+    const footer = element(c, 'div', 'ns-modal-footer');
+    element(footer, 'span', 'ns-kbd', 'Запишется в System/Practice/Пробники.md');
+    const save = button(footer, 'Сохранить срез', async () => {
+      const sub = EXAM_SUBJECTS.find(s => s.id === subjectId) || EXAM_SUBJECTS[0];
+      const title = titleIn.value.trim() || `Пробник ${dateIn.value || dateKey()}`;
+      const primary = Number(primIn.value) || 0;
+      const score = Number(secIn.value) || 0;
+      const errors = [...selected.entries()].filter(([, v]) => v.kind === 'error').map(([k]) => k).sort((a, b) => a - b);
+      const doubts = [...selected.entries()].filter(([, v]) => v.kind === 'doubt').map(([k]) => k).sort((a, b) => a - b);
+      const bugs = [...selected.entries()].sort((a, b) => a[0] - b[0]).map(([num, v]) => ({
+        num, tag: v.tag, note: v.note.trim() || (v.kind === 'doubt' ? 'Сомнение в решении (?)' : `Ошибка в №${pad(num)}`),
+        source: title, date: dateIn.value || dateKey()
+      }));
+      save.disabled = true;
+      try {
+        await this.plugin.addExamRecord(subjectId, { date: dateIn.value || dateKey(), title, primary, maxPrimary: sub.maxPrimary, score, errors, doubts }, bugs);
+        this.close();
+      } finally { save.disabled = false; }
+    }, 'ns-button ns-primary', 'check');
+    titleIn.focus();
+  }
+  onClose() { this.contentEl.empty(); }
+}
 class SpaceView extends ItemView {
   constructor(leaf,plugin,type) { super(leaf);this.plugin=plugin;this.type=type; }
   getViewType() { return this.type; }
@@ -284,7 +506,7 @@ class InlineSpace extends MarkdownRenderChild {
 }
 
 class SpaceUI {
-  constructor(root,plugin,type) {this.root=root;this.p=plugin;this.type=type;this.tab='overview';this.taskFilter='today';this.generation=0;this.libraryQuery='';this.libraryMode='catalog';this.libraryFolder='';this.activeReviewNum=null;this.vocabState=new Map();}
+  constructor(root,plugin,type) {this.root=root;this.p=plugin;this.type=type;this.tab='overview';this.taskFilter='today';this.generation=0;this.libraryQuery='';this.libraryMode='catalog';this.libraryFolder='';this.activeReviewNum=null;this.vocabState=new Map();this.examSubject='math';this.examFilterNum=null;this.examBugFilter='active';}
   async refresh() {
     const generation=++this.generation;
     const data=await this.p.snapshot();if(this.destroyed||generation!==this.generation)return;
@@ -307,11 +529,11 @@ class SpaceUI {
     button(controls,'Найти заметку',()=>new NoteFinder(this.p).open(),'ns-search','search');
     button(controls,'Захватить',()=>new CaptureModal(this.p).open(),'ns-button ns-primary','plus');
     const tabs=element(shell,'nav','ns-main-tabs');tabs.setAttribute('aria-label','Разделы SPACE');
-    [['overview','Обзор','01'],['week','Неделя','02'],['library','Библиотека','03'],['focus','Фокус','04'],['practice','Практика','05']].forEach(([tab,title,n])=>{
+    [['overview','Обзор','01'],['week','Неделя','02'],['library','Библиотека','03'],['focus','Фокус','04'],['practice','Практика','05'],['exams','Пробники','06']].forEach(([tab,title,n])=>{
       const b=button(tabs,title,()=>this.go(tab),`ns-main-tab ${this.tab===tab?'is-active':''}`);element(b,'small','',n);b.setAttribute('aria-current',this.tab===tab?'page':'false');
     });
     const stamp=element(tabs,'span','ns-date-stamp',new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'}));
-    if(this.tab==='overview')this.overview(shell,d);else if(this.tab==='week')this.week(shell,d);else if(this.tab==='focus')this.focus(shell,d);else if(this.tab==='practice')this.practice(shell,d);else this.library(shell,d);
+    if(this.tab==='overview')this.overview(shell,d);else if(this.tab==='week')this.week(shell,d);else if(this.tab==='focus')this.focus(shell,d);else if(this.tab==='practice')this.practice(shell,d);else if(this.tab==='exams')this.exams(shell,d);else this.library(shell,d);
     const footer=element(shell,'footer','ns-footer');element(footer,'span','','LESS NOISE. MORE MEANING.');
     button(footer,'Как это работает ↗',()=>this.p.open('System/Nothing Space/Начни здесь.md'),'ns-footer-link');
     element(footer,'span','','0xDeVoid / LOCAL EDITION');
@@ -344,8 +566,11 @@ class SpaceUI {
   }
   tasks(parent,d) {
     const c=card(parent,'ns-tasks');const head=label(c,'01 / ОДИН ШАГ ЗА ДРУГИМ');button(head,'План ↗',()=>this.p.openWeek(),'ns-text-link');
-    const tabs=element(c,'div','ns-segment');[['today','Сегодня'],['week','На неделе'],['review','Повторение']].forEach(([key,name])=>button(tabs,name,()=>{this.taskFilter=key;return this.refresh();},`ns-segment-button ${key===this.taskFilter?'is-active':''}`));
+    const activeBugs=d.allActiveBugs||[];
+    const bugLabel=activeBugs.length?`Сбои · ${activeBugs.length}`:'Сбои';
+    const tabs=element(c,'div','ns-segment');[['today','Сегодня'],['week','На неделе'],['review','Повторение'],['bugs',bugLabel]].forEach(([key,name])=>button(tabs,name,()=>{this.taskFilter=key;return this.refresh();},`ns-segment-button ${key===this.taskFilter?'is-active':''}`));
     if(this.taskFilter==='review'){this.reviewQueue(c,d);return;}
+    if(this.taskFilter==='bugs'){this.bugQueue(c,d);return;}
     const tasks=this.taskFilter==='today'?d.todayTasks:this.taskFilter==='week'?d.weekTasks:d.focusTasks;
     const pending=tasks.filter(t=>!t.done),done=tasks.filter(t=>t.done);
     const list=element(c,'div','ns-task-list');
@@ -366,6 +591,30 @@ class SpaceUI {
     const b=button(row,t.label,()=>this.p.open(t.path,false,t.row),'ns-task-title');b.title=`Открыть источник · ${t.path}`;
     const hint=t.date===dateKey()?'↗':t.date?.slice(5).split('-').reverse().join('.')||'↗';
     element(row,'span','ns-task-origin',hint);
+  }
+  bugQueue(parent,d) {
+    const queue=element(parent,'div','ns-review-queue ns-bug-overview');
+    const active=d.allActiveBugs||[];
+    const bar=label(queue,`${active.length} АКТИВНЫХ СБОЕВ`,'ОЧЕРЕДЬ РЕМОНТА');
+    const acts=element(bar,'div','ns-bug-bar-actions');
+    button(acts,'+ Пробник',()=>new ExamModal(this.p,this.examSubject).open(),'ns-text-link','plus');
+    button(acts,'Матрица 06 →',()=>this.go('exams'),'ns-text-link');
+    if(!active.length){
+      const empty=element(queue,'div','ns-empty');icon(empty,'check-check');
+      element(empty,'strong','','Очередь сбоев чиста.');
+      element(empty,'span','','Занеси новый пробник или переходи в «06 Пробники».');
+      return;
+    }
+    const subShort=Object.fromEntries(EXAM_SUBJECTS.map(s=>[s.id,s.short]));
+    active.slice(0,7).forEach(b=>{
+      const row=element(queue,'div','ns-bug-row is-compact');
+      const chk=element(row,'input','ns-checkbox');chk.type='checkbox';chk.checked=b.done;
+      chk.addEventListener('change',async()=>{chk.disabled=true;try{await this.p.toggleExamBug(b,chk.checked);}catch(err){chk.checked=b.done;report(err);}finally{chk.disabled=false;}});
+      element(row,'span','ns-bug-num',`${subShort[b.subject]||b.subject}·${b.num?`№${pad(b.num)}`:'—'}`);
+      element(row,'span',`ns-bug-tag ${b.tag==='Глитч'?'is-glitch':''}`,b.tag);
+      button(row,b.note,()=>{this.examSubject=b.subject;this.examFilterNum=b.num||null;return this.go('exams');},'ns-task-title');
+    });
+    if(active.length>7)button(queue,`Ещё ${active.length-7} в матрице 06 Пробники ↗`,()=>this.go('exams'),'ns-text-link');
   }
   reviewQueue(parent,d) {
     const queue=element(parent,'div','ns-review-queue');
@@ -424,7 +673,10 @@ class SpaceUI {
   showLibrary(path='') {this.libraryFolder=path;this.libraryMode=path==='00_Inbox/'?'inbox':'catalog';this.tab='library';return this.refresh();}
   week(shell,d) {
     const header=element(shell,'div','ns-page-heading');element(header,'span','ns-eyebrow',`WEEK ${weekKey().split('-W')[1]} / ${new Date().getFullYear()}`);element(header,'h1','ns-page-title','Меньше планов.\nБольше сделанного.');
-    button(header,'Редактировать план недели',()=>this.p.openWeek(),'ns-button','arrow-up-right');
+    const headActions=element(header,'div','ns-review-actions');
+    button(headActions,'Редактировать план недели',()=>this.p.openWeek(),'ns-button','arrow-up-right');
+    const dow=new Date().getDay();
+    if(dow===0||dow===6){const nextWk=weekKey(shift(d.today,dow===0?1:2));button(headActions,`Следующая неделя (${nextWk})`,()=>this.p.openWeek(nextWk),'ns-button ns-primary','arrow-right');}
     const stats=element(shell,'div','ns-week-metrics');
     [[fmt(d.weekEge),'часов учёбы'],[fmt(d.weekWork),'часов кода'],[d.weekEnglish,'дней English'],[d.weekTasks.filter(t=>t.done).length,'закрытых задач']].forEach(([n,title])=>{const c=card(stats);element(c,'strong','ns-metric-number',String(n));element(c,'span','ns-muted',title);});
     this.trajectory(shell,d);
@@ -974,6 +1226,164 @@ class SpaceUI {
     });
     if(!(d.practiceNotes||[]).length)element(grid,'p','ns-muted','Здесь будут собираться все твои заполненные упражнения (type: mo-practice).');
   }
+  exams(shell, d) {
+    const subMeta = EXAM_SUBJECTS.find(s => s.id === this.examSubject) || EXAM_SUBJECTS[0];
+    const examsData = d.examsData || { math: { bugs: [], history: [] }, rus: { bugs: [], history: [] }, inf: { bugs: [], history: [] } };
+    const subData = examsData[subMeta.id] || { bugs: [], history: [] };
+    const mx = computeExamMatrix(subMeta, subData);
+
+    const header = element(shell, 'div', 'ns-page-heading ns-exam-heading');
+    element(header, 'span', 'ns-eyebrow', 'EXAMS / ERROR RADAR');
+    element(header, 'h1', 'ns-page-title', 'Меньше описок.\nБольше баллов.');
+    const headBtns = element(header, 'div', 'ns-exam-head-actions');
+    button(headBtns, 'Занести пробник', () => new ExamModal(this.p, subMeta.id).open(), 'ns-button ns-primary', 'plus');
+    button(headBtns, 'Открыть Пробники.md ↗', () => this.p.open(EXAMS_PATH), 'ns-button', 'file-text');
+
+    const subTabs = element(shell, 'div', 'ns-segment ns-exam-subjects');
+    EXAM_SUBJECTS.forEach(s => {
+      const cnt = (examsData[s.id]?.bugs || []).filter(b => !b.done).length;
+      const lbl = cnt ? `${s.name} · ${cnt}` : s.name;
+      button(subTabs, lbl, () => { this.examSubject = s.id; this.examFilterNum = null; return this.refresh(); }, `ns-segment-button ${s.id === subMeta.id ? 'is-active' : ''}`);
+    });
+
+    const stats = element(shell, 'div', 'ns-week-metrics');
+    const delta = mx.latest && mx.prev ? mx.latest.score - mx.prev.score : null;
+    const latestMain = mx.latest ? `${mx.latest.score} б.` : '—';
+    const latestSub = mx.latest ? `${mx.latest.primary}/${mx.latest.maxPrimary}${delta !== null ? ` · ${delta > 0 ? '+' : ''}${delta} б.` : ''} · ${mx.latest.title}` : 'нет пробников';
+    [
+      [latestMain, latestSub],
+      [String(mx.glitchLatest), 'сбоев [Глитч] в последнем'],
+      [String(mx.bugTiles), `горящих номеров (багов: ${mx.activeCount})`],
+      [`${mx.cleanCount}/${mx.count}`, `чистых номеров (под ?: ${mx.warnTiles})`]
+    ].forEach(([val, lbl]) => {
+      const c = card(stats);
+      element(c, 'strong', 'ns-metric-number', val);
+      element(c, 'span', 'ns-muted', lbl);
+    });
+
+    const matrixCard = card(shell, 'ns-exam-matrix-card');
+    const mHead = label(matrixCard, `МАТРИЦА НОМЕРОВ · ${subMeta.name.toUpperCase()}`);
+    const legend = element(mHead, 'div', 'ns-matrix-legend');
+    [['bug', 'сбой'], ['warn', 'шаткий / ?'], ['recovered', 'закрыт'], ['ok', 'чисто']].forEach(([st, txt]) => {
+      const it = element(legend, 'span', 'ns-legend-item');
+      element(it, 'i', `ns-legend-dot is-${st}`);
+      element(it, 'span', '', txt);
+    });
+    const grid = element(matrixCard, 'div', 'ns-matrix-grid');
+    mx.tiles.forEach(tile => {
+      const isSel = this.examFilterNum === tile.num;
+      const b = button(grid, pad(tile.num), () => {
+        this.examFilterNum = isSel ? null : tile.num;
+        return this.refresh();
+      }, `ns-matrix-tile is-${tile.status}${isSel ? ' is-selected' : ''}`);
+      b.title = `№${pad(tile.num)} · сбоев: ${tile.failCount} · активных: ${tile.activeCount}${tile.inLatestDoubt ? ' · сомнения ?' : ''}`;
+      if (tile.failCount > 0) element(b, 'small', 'ns-tile-badge', tile.failCount > 1 ? `×${tile.failCount}` : '•');
+      else if (tile.inLatestDoubt) element(b, 'small', 'ns-tile-badge', '?');
+    });
+
+    const bottomGrid = element(shell, 'div', 'ns-work-grid ns-exam-grid');
+    const bugCard = card(bottomGrid, 'ns-exam-bugs-card');
+    const bHead = label(bugCard, 'ОЧЕРЕДЬ РЕМОНТА И ЛОГ БАГОВ', this.examFilterNum ? `ФИЛЬТР: №${pad(this.examFilterNum)}` : `${subData.bugs.length} ЗАПИСЕЙ`);
+    if (this.examFilterNum) button(bHead, `Сбросить №${pad(this.examFilterNum)} ×`, () => { this.examFilterNum = null; return this.refresh(); }, 'ns-text-link');
+
+    const fSeg = element(bugCard, 'div', 'ns-segment');
+    [['active', 'Активные'], ['done', 'Закрытые'], ['all', 'Все']].forEach(([k, name]) => {
+      button(fSeg, name, () => { this.examBugFilter = k; return this.refresh(); }, `ns-segment-button ${this.examBugFilter === k ? 'is-active' : ''}`);
+    });
+
+    const quickForm = element(bugCard, 'form', 'ns-bug-quick-form');
+    const numIn = element(quickForm, 'input', 'ns-input ns-bug-num-in');
+    numIn.type = 'number'; numIn.min = '1'; numIn.max = '35'; numIn.placeholder = '№';
+    if (this.examFilterNum) numIn.value = String(this.examFilterNum);
+    const tagSel = element(quickForm, 'select', 'ns-input ns-bug-tag-sel');
+    BUG_TAGS.forEach(t => { const o = element(tagSel, 'option', '', t); o.value = t; });
+    tagSel.value = 'Метод';
+    const noteIn = input(quickForm, 'Суть бага из практики…', 'ns-input ns-bug-note-in');
+    const addBtn = button(quickForm, '', () => {}, 'ns-add-task', 'plus');
+    addBtn.type = 'submit'; addBtn.setAttribute('aria-label', 'Добавить ошибку');
+    quickForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const note = noteIn.value.trim();
+      if (!note || addBtn.disabled) return;
+      const numVal = Number(numIn.value);
+      addBtn.disabled = true;
+      try {
+        await this.p.addExamBug(subMeta.id, {
+          num: Number.isInteger(numVal) && numVal > 0 ? numVal : null,
+          tag: tagSel.value,
+          note,
+          source: 'Практика',
+          date: dateKey()
+        });
+      } finally { addBtn.disabled = false; }
+    });
+
+    const filteredBugs = subData.bugs.filter(b => {
+      if (this.examBugFilter === 'active' && b.done) return false;
+      if (this.examBugFilter === 'done' && !b.done) return false;
+      if (this.examFilterNum && b.num !== this.examFilterNum) return false;
+      return true;
+    });
+    const bugList = element(bugCard, 'div', 'ns-exam-bug-list');
+    if (!filteredBugs.length) {
+      const empty = element(bugList, 'div', 'ns-empty');
+      icon(empty, 'check-check');
+      element(empty, 'strong', '', this.examFilterNum ? `По №${pad(this.examFilterNum)} сбоев нет.` : 'Список пуст.');
+      element(empty, 'span', '', 'Добавь одиночный сбой выше или занеси пробник.');
+    }
+    filteredBugs.forEach(b => {
+      const row = element(bugList, 'div', `ns-bug-row ${b.done ? 'is-done' : ''}`);
+      const chk = element(row, 'input', 'ns-checkbox'); chk.type = 'checkbox'; chk.checked = b.done;
+      chk.addEventListener('change', async () => { chk.disabled = true; try { await this.p.toggleExamBug(b, chk.checked); } catch (err) { chk.checked = b.done; report(err); } finally { chk.disabled = false; } });
+      if (b.num) button(row, `№${pad(b.num)}`, () => { this.examFilterNum = this.examFilterNum === b.num ? null : b.num; return this.refresh(); }, 'ns-bug-num');
+      else element(row, 'span', 'ns-bug-num', '—');
+      element(row, 'span', `ns-bug-tag ${b.tag === 'Глитч' ? 'is-glitch' : ''}`, b.tag);
+      const body = element(row, 'div', 'ns-bug-body');
+      element(body, 'span', 'ns-bug-text', b.note);
+      if (b.source || b.date) element(body, 'small', 'ns-muted', [b.source, b.date].filter(Boolean).join(' · '));
+      const del = button(row, '×', () => {
+        if (del.dataset.confirm !== 'yes') {
+          del.dataset.confirm = 'yes';
+          const sp = del.querySelector('span'); if (sp) sp.textContent = 'Удалить?'; else del.textContent = 'Удалить?';
+          return;
+        }
+        return this.p.deleteExamBug(b);
+      }, 'ns-text-link focus-del-btn');
+    });
+
+    const histCard = card(bottomGrid, 'ns-exam-hist-card');
+    label(histCard, 'ИСТОРИЯ ПРОБНИКОВ', `${mx.sortedHistory.length} СРЕЗОВ`);
+    if (!mx.sortedHistory.length) {
+      const empty = element(histCard, 'div', 'ns-empty');
+      icon(empty, 'file-text');
+      element(empty, 'strong', '', 'Пробников пока нет.');
+      element(empty, 'span', '', 'Нажми «Занести пробник», чтобы начать трекать прогресс.');
+    }
+    const histList = element(histCard, 'div', 'ns-exam-hist-list');
+    [...mx.sortedHistory].reverse().forEach(ex => {
+      const item = element(histList, 'div', 'ns-exam-hist-item');
+      const top = element(item, 'div', 'ns-exam-hist-top');
+      const titleBox = element(top, 'div', 'ns-exam-hist-title');
+      element(titleBox, 'strong', '', ex.title);
+      element(titleBox, 'small', 'ns-muted', ex.date);
+      const scoreBox = element(top, 'div', 'ns-exam-hist-score');
+      element(scoreBox, 'strong', '', `${ex.score} б.`);
+      element(scoreBox, 'small', 'ns-muted', `${ex.primary}/${ex.maxPrimary}`);
+      const del = button(top, '×', () => {
+        if (del.dataset.confirm !== 'yes') {
+          del.dataset.confirm = 'yes';
+          const sp = del.querySelector('span'); if (sp) sp.textContent = 'Удалить?'; else del.textContent = 'Удалить?';
+          return;
+        }
+        return this.p.deleteExamRecord(ex);
+      }, 'ns-text-link focus-del-btn');
+      if (ex.errors.length || ex.doubts.length) {
+        const pills = element(item, 'div', 'ns-exam-hist-pills');
+        ex.errors.forEach(n => button(pills, `№${pad(n)}`, () => { this.examFilterNum = this.examFilterNum === n ? null : n; return this.refresh(); }, `ns-hist-pill is-bug ${this.examFilterNum === n ? 'is-selected' : ''}`));
+        ex.doubts.forEach(n => button(pills, `№${pad(n)}?`, () => { this.examFilterNum = this.examFilterNum === n ? null : n; return this.refresh(); }, `ns-hist-pill is-warn ${this.examFilterNum === n ? 'is-selected' : ''}`));
+      }
+    });
+  }
   navigation(d) {
     const c=element(this.root,'div','ns-nav-inner');
     const brand=element(c,'div','ns-side-brand');element(brand,'i','ns-led');element(brand,'span','','SPACE');element(brand,'small','','/ 01');
@@ -984,6 +1394,7 @@ class SpaceUI {
     button(c,'Библиотека',()=>this.p.activate('library'),'ns-nav-button','library');
     button(c,'Фокус',()=>this.p.activate('focus'),'ns-nav-button','timer');
     button(c,'Практика',()=>this.p.activate('practice'),'ns-nav-button','compass');
+    button(c,'Пробники',()=>this.p.activate('exams'),'ns-nav-button','crosshair');
     const inbox=button(c,'Входящие',()=>this.p.activate('library','00_Inbox/'),'ns-nav-inbox','inbox');element(inbox,'b','',String(d.inboxCount));
     button(c,'Поймать мысль',()=>new CaptureModal(this.p).open(),'ns-button ns-nav-capture','plus');
     const bottom=element(c,'div','ns-nav-bottom');element(bottom,'span','ns-small-dot');element(bottom,'span','','Твои данные. Твоё пространство.');
@@ -1048,6 +1459,7 @@ class NothingSpace extends Plugin {
       ['library','Открыть библиотеку',()=>this.activate('library')],
       ['focus','Открыть Фокус',()=>this.activate('focus'),[{modifiers:['Mod','Alt'],key:'f'}]],
       ['practice','Открыть Практику МО',()=>this.activate('practice')],
+      ['exams','Открыть Пробники',()=>this.activate('exams')],
       ['random','Случайный конспект',()=>this.randomNote()],
       ['sidebars','Показать боковые панели',()=>this.showSidebars()]
     ];
@@ -1075,7 +1487,8 @@ class NothingSpace extends Plugin {
     const entries=await Promise.all(source.map(async f=>{
       const version=`${f.stat.mtime}:${f.stat.size}`,cached=this.cache.get(f.path);if(cached?.version===version)return cached;
       const content=await this.app.vault.cachedRead(f),fm=frontmatter(content),wheel=(f.path===WHEEL_PATH||fm.type==='mo-practice')?parseWheel(content):null;
-      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel};this.cache.set(f.path,entry);return entry;
+      const exams=f.path===EXAMS_PATH?parseExams(content):null;
+      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel,exams};this.cache.set(f.path,entry);return entry;
     }));
     const tasks=entries.flatMap(e=>e.tasks),daily=entries.filter(e=>e.file.path.startsWith(DAY));
     const weekTasks=tasks.filter(t=>t.date>=start&&t.date<=end&&(t.path.startsWith(DAY)||t.path.startsWith(WEEK)));
@@ -1115,10 +1528,13 @@ class NothingSpace extends Plugin {
       return {path:e.file.path,week:e.file.basename,values};
     }).filter(e=>Object.keys(e.values).length).sort((a,b)=>a.week.localeCompare(b.week));
     const wheelEntry=entries.find(e=>e.file.path===WHEEL_PATH)||entries.find(e=>e.fm.type==='mo-practice'&&e.wheel?.length);
+    const examsEntry=entries.find(e=>e.file.path===EXAMS_PATH);
+    const examsData=examsEntry?.exams||{math:{bugs:[],history:[]},rus:{bugs:[],history:[]},inf:{bugs:[],history:[]}};
+    const allActiveBugs=EXAM_SUBJECTS.flatMap(s=>(examsData[s.id]?.bugs||[]).filter(b=>!b.done));
     const practiceNotes=entries.filter(e=>e.fm.type==='mo-practice').map(e=>({
       path:e.file.path,title:e.file.basename,exercise:e.fm.exercise||'',updated:isoDate(e.fm.updated)||''
     })).sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')||a.title.localeCompare(b.title));
-    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],practiceNotes};
+    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],practiceNotes,examsData,allActiveBugs};
   }
   async activate(tab='overview',folder) {
     let leaf=this.app.workspace.getLeavesOfType(HOME)[0];
@@ -1145,7 +1561,7 @@ class NothingSpace extends Plugin {
   }
   async ensureDay(key=dateKey()){return this.ensure(`${DAY}${key}.md`,dayContent(key));}
   async openDay(key=dateKey()){const f=await this.ensureDay(key);return this.open(f.path);}
-  async openWeek(){const key=weekKey(),f=await this.ensure(`${WEEK}${key}.md`,weekContent(key));return this.open(f.path);}
+  async openWeek(targetKey=weekKey()){const f=await this.ensure(`${WEEK}${targetKey}.md`,weekContent(targetKey));return this.open(f.path);}
   async addTask(value) {
     const text=value.replace(/[\r\n]+/g,' ').trim();if(!text)return;
     const key=dateKey(),week=this.app.vault.getAbstractFileByPath(`${WEEK}${weekKey(key)}.md`);let added=false;
@@ -1199,6 +1615,57 @@ class NothingSpace extends Plugin {
     await this.app.vault.process(f,content=>serializeWheel(content,sectors,dateKey()));
     await this.refresh();
   }
+  async mutateExams(fn){
+    const empty=serializeExams({math:{bugs:[],history:[]},rus:{bugs:[],history:[]},inf:{bugs:[],history:[]}},dateKey());
+    const f=await this.ensure(EXAMS_PATH,empty);
+    await this.app.vault.process(f,content=>{
+      const data=parseExams(content);
+      fn(data);
+      return serializeExams(data,dateKey());
+    });
+    await this.refresh();
+  }
+  async addExamRecord(subjectId,exam,bugs){
+    await this.mutateExams(data=>{
+      const s=data[subjectId]||(data[subjectId]={bugs:[],history:[]});
+      s.history.unshift(exam);
+      for(let i=bugs.length-1;i>=0;i--)s.bugs.unshift({...bugs[i],done:false});
+    });
+    new Notice(`Пробник сохранён · ${exam.score} б.`);
+  }
+  async addExamBug(subjectId,bug){
+    await this.mutateExams(data=>{
+      const s=data[subjectId]||(data[subjectId]={bugs:[],history:[]});
+      s.bugs.unshift({...bug,done:false});
+    });
+    new Notice('Баг добавлен в очередь ремонта');
+  }
+  async toggleExamBug(bug,done){
+    await this.mutateExams(data=>{
+      const list=data[bug.subject]?.bugs||[];
+      const target=list.find(b=>b.row===bug.row&&b.raw===bug.raw)||list.find(b=>b.num===bug.num&&b.note===bug.note&&b.tag===bug.tag);
+      if(target)target.done=done;
+    });
+    new Notice(done?'Отмечено как отработанное':'Возвращено в очередь ремонта');
+  }
+  async deleteExamBug(bug){
+    await this.mutateExams(data=>{
+      const s=data[bug.subject];if(!s)return;
+      const idx=s.bugs.findIndex(b=>b.row===bug.row&&b.raw===bug.raw);
+      const fallback=idx>=0?idx:s.bugs.findIndex(b=>b.num===bug.num&&b.note===bug.note&&b.tag===bug.tag);
+      if(fallback>=0)s.bugs.splice(fallback,1);
+    });
+    new Notice('Запись удалена');
+  }
+  async deleteExamRecord(exam){
+    await this.mutateExams(data=>{
+      const s=data[exam.subject];if(!s)return;
+      const idx=s.history.findIndex(e=>e.row===exam.row&&e.raw===exam.raw);
+      const fallback=idx>=0?idx:s.history.findIndex(e=>e.date===exam.date&&e.title===exam.title&&e.score===exam.score);
+      if(fallback>=0)s.history.splice(fallback,1);
+    });
+    new Notice('Пробник удалён');
+  }
   async markReview(item){const f=this.app.vault.getAbstractFileByPath(item.path);if(!(f instanceof TFile))throw new Error('Файл повторения не найден');await this.app.fileManager.processFrontMatter(f,fm=>{fm.last_check=dateKey();});await this.refresh();new Notice(`№${item.num} отмечено как повторённое`);}
   async openQuiz(item,quiz){const url=quiz.text.match(/https?:\/\/[^\s)]+/)?.[0];if(url)window.open(url,'_blank');if(quiz.done)return;const f=this.app.vault.getAbstractFileByPath(item.path);if(!(f instanceof TFile))return;await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=quiz.row;if(rows[i]!==quiz.raw){const found=parseTasks(content,item.path).find(t=>t.text===quiz.text);if(!found)throw new Error('Квиз изменился. Обнови экран.');i=found.row;}rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\])/, '$1x$2');return rows.join('\n');});await this.refresh();}
   async processVocab(item,task,success){const f=this.app.vault.getAbstractFileByPath(task.path);if(!(f instanceof TFile))throw new Error('Словарь не найден');const today=dateKey();await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=task.row;if(rows[i]!==task.raw){const found=parseTasks(content,task.path).find(t=>t.text===task.text);if(!found)throw new Error('Карточка изменилась. Обнови экран.');i=found.row;}const old=task.text,fails=Number(old.match(/\[fails:: (\d+)\]/)?.[1]||0),base=old.replace(/\[fails:: \d+\]/,'').replace(/ 🗓️\d{4}-\d{2}-\d{2}/,'').trim(),next=`${base} [fails:: ${success?fails:fails+1}] 🗓️${today}`;rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\]\s+).*/,(_,a,b)=>`${a}${success?'x':' '}${b}${next}`);return rows.join('\n');});for(const ui of this.interfaces){const key=`${item.num}:${today}`,s=ui.vocabState?.get(key);if(s)s.index++;}await this.refresh();new Notice(success?'Карточка засчитана':'Отметил ошибку — вернём её позже');}
@@ -1206,4 +1673,4 @@ class NothingSpace extends Plugin {
   paintClock(){if(document.hidden)return;const text=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});for(const ui of this.interfaces)ui.root.querySelectorAll('.ns-clock').forEach(el=>{if(el.textContent!==text)el.textContent=text;});}
 }
 module.exports=NothingSpace;
-module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,isEnglishTask,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,parseWheel,serializeWheel,SpaceUI,CaptureModal};
+module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,isEnglishTask,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,parseWheel,serializeWheel,parseExamNums,parseExams,serializeExams,computeExamMatrix,EXAM_SUBJECTS,SpaceUI,CaptureModal,ExamModal};

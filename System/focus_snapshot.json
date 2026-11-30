@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-11-29",
+  "currentDate": "2026-11-30",
   "activeSubjectId": "math",
   "isRunning": false,
   "sessionStartEpoch": 0,
@@ -23,7 +23,7 @@
       "name": "Математика",
       "color": "#e50914",
       "icon": "󰿈",
-      "todayMs": 0,
+      "todayMs": 5332399,
       "goalMinutes": 120
     },
     {
@@ -184,6 +184,13 @@
       "inf": 0,
       "code": 0,
       "gym": 7629000
+    },
+    "2026-11-29": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0,
+      "gym": 0
     }
   },
   "sessions": [
@@ -610,15 +617,34 @@
       "startedAt": 1795862156000,
       "endedAt": 1795869785000,
       "durationMs": 7629000
+    },
+    {
+      "id": "acaeebd3a5424f9892b879ef09937e07",
+      "mode": "manual",
+      "subject": "math",
+      "note": "",
+      "date": "2026-11-30",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 1200000
+    },
+    {
+      "id": "49bbebd20169438ca1fa8b90d7d80233",
+      "date": "2026-11-30",
+      "subject": "math",
+      "startedAt": 1796013158185,
+      "endedAt": 1796017290584,
+      "durationMs": 4132399,
+      "mode": "stopwatch"
     }
   ],
-  "revision": 73,
-  "lastReminder": "1795845099597-3",
-  "nowMs": 1795931887528,
+  "revision": 78,
+  "lastReminder": "1796013158185-1",
+  "nowMs": 1796017290584,
   "elapsedMs": 0,
   "liveTotals": {
     "rus": 0,
-    "math": 0,
+    "math": 5332399,
     "inf": 0,
     "code": 0,
     "gym": 0
