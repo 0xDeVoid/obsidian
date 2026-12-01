@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-11-30",
+  "currentDate": "2026-12-01",
   "activeSubjectId": "math",
   "isRunning": false,
   "sessionStartEpoch": 0,
@@ -23,7 +23,7 @@
       "name": "Математика",
       "color": "#e50914",
       "icon": "󰿈",
-      "todayMs": 5332399,
+      "todayMs": 7448437,
       "goalMinutes": 120
     },
     {
@@ -191,6 +191,13 @@
       "inf": 0,
       "code": 0,
       "gym": 0
+    },
+    "2026-11-30": {
+      "rus": 0,
+      "math": 10151756,
+      "inf": 0,
+      "code": 0,
+      "gym": 8495000
     }
   },
   "sessions": [
@@ -636,15 +643,53 @@
       "endedAt": 1796017290584,
       "durationMs": 4132399,
       "mode": "stopwatch"
+    },
+    {
+      "id": "d681b0ebe599486ea4c2831ebfcdbe12",
+      "date": "2026-11-30",
+      "subject": "math",
+      "startedAt": 1796023236904,
+      "endedAt": 1796028056261,
+      "durationMs": 4819357,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "f022f25e83b7464cba5047dc045d8dd6",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Monday | weak 2 · 20 363 кг",
+      "externalId": "lyfta-38756791",
+      "date": "2026-11-30",
+      "startedAt": 1796034786000,
+      "endedAt": 1796043281000,
+      "durationMs": 8495000
+    },
+    {
+      "id": "0cf1d277cba14721825cb1169c484a45",
+      "date": "2026-12-01",
+      "subject": "math",
+      "startedAt": 1796097244281,
+      "endedAt": 1796101447396,
+      "durationMs": 4203115,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "e5d0df3e1651410b94570fd6a1105bcf",
+      "date": "2026-12-01",
+      "subject": "math",
+      "startedAt": 1796106183259,
+      "endedAt": 1796109428581,
+      "durationMs": 3245322,
+      "mode": "stopwatch"
     }
   ],
-  "revision": 78,
-  "lastReminder": "1796013158185-1",
-  "nowMs": 1796017290584,
+  "revision": 88,
+  "lastReminder": "1796097244281-1",
+  "nowMs": 1796109428581,
   "elapsedMs": 0,
   "liveTotals": {
     "rus": 0,
-    "math": 5332399,
+    "math": 7448437,
     "inf": 0,
     "code": 0,
     "gym": 0

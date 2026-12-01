@@ -11,6 +11,7 @@ const DAY = '02_Log/Days/';
 const WEEK = '02_Log/Week/';
 const WHEEL_PATH = 'System/Practice/Колесо баланса.md';
 const EXAMS_PATH = 'System/Practice/Пробники.md';
+const ANCHOR_PATH = 'System/Practice/Якорь.md';
 const EXAM_SUBJECTS = [
   { id: 'math', name: 'Математика', short: 'Матан', count: 19, maxPrimary: 32 },
   { id: 'rus', name: 'Русский', short: 'Русский', count: 27, maxPrimary: 50 },
@@ -241,6 +242,20 @@ function parseExams(content) {
     }
   }
   return subjects;
+}
+function parseAnchor(content, fm = {}) {
+  const act = fm.active;
+  if (act === false || String(act).toLowerCase() === 'false') return null;
+  const items = [];
+  for (const raw of String(content || '').replace(/^---\n[\s\S]*?\n---\n?/, '').split('\n')) {
+    const m = /^[-*]\s+(?!\[[ xX]\])(.+)$/.exec(raw.trim());
+    if (!m) continue;
+    const body = m[1].trim();
+    const bm = /^\*\*([^*]+)\*\*\s*[:—-]\s*(.+)$/.exec(body);
+    items.push(bm ? { title: bm[1].trim(), text: bm[2].trim() } : { title: '', text: body.replace(/\*\*/g, '') });
+  }
+  if (!items.length) return null;
+  return { label: String(fm.label || 'ANCHOR / ЯКОРЬ'), items: items.slice(0, 6) };
 }
 function serializeExams(subjects, today = dateKey()) {
   const wk = weekKey(today);
@@ -555,6 +570,7 @@ class SpaceUI {
     const preview=d.todayTasks.find(t=>!t.done);
     element(today,'div','ns-next-label','СЛЕДУЮЩИЙ ШАГ');element(today,'div','ns-next-task',preview?preview.label:'Добавь то, что действительно важно.');
     const stats=element(today,'div','ns-today-stats');element(stats,'span','',`${fmt(d.todayFM.ege_time)} ч · учёба`);element(stats,'span','',`${fmt(d.todayFM.work_time)} ч · код`);
+    this.anchorStrip(shell,d);
     const grid=element(shell,'div','ns-work-grid');this.tasks(grid,d);this.review(grid,d);
     const bottom=element(shell,'div','ns-bottom-grid');this.activity(bottom,d);this.launchpad(bottom,d);
     const recent=card(shell,'ns-recent');const h=label(recent,'CONTINUE / ПРОДОЛЖИТЬ');button(h,'Вся библиотека',()=>this.go('library'),'ns-text-link','arrow-up-right');
@@ -563,6 +579,21 @@ class SpaceUI {
       const b=button(list,f.basename,()=>this.p.open(f.path),'ns-recent-item','file-text');element(b,'small','',f.parent?.path.replace('03_Knowledge/','')||'Заметки');
     });
     if(!d.recent.length)element(list,'p','ns-muted','Здесь появятся твои последние конспекты.');
+  }
+  anchorStrip(parent,d) {
+    if(!d.anchor?.items?.length)return;
+    const c=card(parent,'ns-anchor');
+    const head=element(c,'div','ns-anchor-head');
+    const title=element(head,'span','ns-anchor-title');
+    element(title,'i','ns-anchor-dot');
+    element(title,'span','',d.anchor.label);
+    button(head,'Править ↗',()=>this.p.open(ANCHOR_PATH),'ns-text-link');
+    const grid=element(c,'div','ns-anchor-grid');
+    d.anchor.items.forEach(item=>{
+      const box=element(grid,'div','ns-anchor-item');
+      if(item.title)element(box,'strong','',item.title);
+      element(box,'span','',item.text);
+    });
   }
   tasks(parent,d) {
     const c=card(parent,'ns-tasks');const head=label(c,'01 / ОДИН ШАГ ЗА ДРУГИМ');button(head,'План ↗',()=>this.p.openWeek(),'ns-text-link');
@@ -1488,7 +1519,8 @@ class NothingSpace extends Plugin {
       const version=`${f.stat.mtime}:${f.stat.size}`,cached=this.cache.get(f.path);if(cached?.version===version)return cached;
       const content=await this.app.vault.cachedRead(f),fm=frontmatter(content),wheel=(f.path===WHEEL_PATH||fm.type==='mo-practice')?parseWheel(content):null;
       const exams=f.path===EXAMS_PATH?parseExams(content):null;
-      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel,exams};this.cache.set(f.path,entry);return entry;
+      const anchor=f.path===ANCHOR_PATH?parseAnchor(content,fm):null;
+      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel,exams,anchor};this.cache.set(f.path,entry);return entry;
     }));
     const tasks=entries.flatMap(e=>e.tasks),daily=entries.filter(e=>e.file.path.startsWith(DAY));
     const weekTasks=tasks.filter(t=>t.date>=start&&t.date<=end&&(t.path.startsWith(DAY)||t.path.startsWith(WEEK)));
@@ -1529,12 +1561,13 @@ class NothingSpace extends Plugin {
     }).filter(e=>Object.keys(e.values).length).sort((a,b)=>a.week.localeCompare(b.week));
     const wheelEntry=entries.find(e=>e.file.path===WHEEL_PATH)||entries.find(e=>e.fm.type==='mo-practice'&&e.wheel?.length);
     const examsEntry=entries.find(e=>e.file.path===EXAMS_PATH);
+    const anchorEntry=entries.find(e=>e.file.path===ANCHOR_PATH);
     const examsData=examsEntry?.exams||{math:{bugs:[],history:[]},rus:{bugs:[],history:[]},inf:{bugs:[],history:[]}};
     const allActiveBugs=EXAM_SUBJECTS.flatMap(s=>(examsData[s.id]?.bugs||[]).filter(b=>!b.done));
     const practiceNotes=entries.filter(e=>e.fm.type==='mo-practice').map(e=>({
       path:e.file.path,title:e.file.basename,exercise:e.fm.exercise||'',updated:isoDate(e.fm.updated)||''
     })).sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')||a.title.localeCompare(b.title));
-    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],practiceNotes,examsData,allActiveBugs};
+    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],practiceNotes,examsData,allActiveBugs,anchor:anchorEntry?.anchor||null};
   }
   async activate(tab='overview',folder) {
     let leaf=this.app.workspace.getLeavesOfType(HOME)[0];

@@ -47,15 +47,16 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "System/[SYS_INIT].md",
+                "file": "Dashboard.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "[SYS_INIT]"
+              "title": "Dashboard"
             }
           }
-        ]
+        ],
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
