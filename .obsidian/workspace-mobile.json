@@ -55,8 +55,7 @@
               "title": "Dashboard"
             }
           }
-        ],
-        "currentTab": 3
+        ]
       }
     ],
     "direction": "vertical"
@@ -214,7 +213,7 @@
       "nothing-space:SPACE · быстрый захват": false
     }
   },
-  "active": "20513ee6f9bbadea",
+  "active": "c86149a0725c6412",
   "lastOpenFiles": [
     "Dashboard.md",
     "System/focus_snapshot.json",

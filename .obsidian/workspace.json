@@ -18,21 +18,7 @@
             }
           },
           {
-            "id": "51a296ad5704a843",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "02_Log/Days/2026-12-01.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "2026-12-01"
-            }
-          },
-          {
-            "id": "b51917943769ea41",
+            "id": "1ebc86c936f5fd1e",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -45,7 +31,8 @@
               "title": "Dashboard"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -307,22 +294,24 @@
       "obsidian-git:Open Git source control": true
     }
   },
-  "active": "b51917943769ea41",
+  "active": "1ebc86c936f5fd1e",
   "lastOpenFiles": [
-    "System/focus_snapshot.json.fk3ax67v.tmp",
-    "02_Log/Days/2026-12-01.md.2fskao8u.tmp",
+    "02_Log/Days/2026-12-03.md",
+    "00_Inbox/страшно.md",
+    "System/focus_snapshot.json.7jmmi93n.tmp",
+    "02_Log/Days/2026-12-02.md.lc85g8_w.tmp",
+    "02_Log/Days/2026-12-02.md.t86nlmjz.tmp",
+    "02_Log/Days/2026-12-02.md.uwsxm7j4.tmp",
+    "02_Log/Days/2026-12-02.md.tarzbxin.tmp",
+    "02_Log/Days/2026-12-02.md.57vxs2xb.tmp",
     "Dashboard.md",
     "02_Log/Days/2026-12-01.md",
-    "02_Log/Days/2026-11-30.md.u2igr7y5.tmp",
-    "02_Log/Days/2026-11-30.md.lag5f880.tmp",
-    "02_Log/Days/2026-11-30.md.tnm3k3bp.tmp",
+    "02_Log/Days/2026-12-02.md.bbu__1xe.tmp",
+    "02_Log/Days/2026-12-02.md.jrs1wy_2.tmp",
+    "02_Log/Days/2026-12-02.md.2dvr36f9.tmp",
+    "02_Log/Days/2026-12-02.md._bjwnbgo.tmp",
+    "02_Log/Days/2026-12-02.md",
     "02_Log/Week/2026-W49.md",
-    "02_Log/Days/2026-11-29.md.coubyan9.tmp",
-    "02_Log/Days/2026-11-29.md._tpodoow.tmp",
-    "02_Log/Days/2026-11-29.md.621quom7.tmp",
-    "02_Log/Days/2026-11-29.md.g8sdt61y.tmp",
-    "02_Log/Days/2026-11-29.md.d881ntr0.tmp",
-    "02_Log/Days/2026-11-29.md.0qf8xs_r.tmp",
     "00_Inbox/Untitled.md",
     "02_Log/Week/Untitled.md",
     "System/Practice/Цикл ПДВ.md",
@@ -343,8 +332,6 @@
     "Archive/Ежедневник/Планы по неделям/2026/Неделя 7.md",
     "Archive/Ежедневник/Планы по неделям/2026/Неделя 6.md",
     "Archive/Ежедневник/Планы по неделям/2026/Неделя 5.md",
-    "Archive/Ежедневник/Планы по неделям/2026/Неделя 4.md",
-    "Archive/Ежедневник/Планы по неделям/2026/Неделя 3.md",
     "System/Attachments/Pasted image 20260920171406.png",
     "System/Attachments/Pasted image 20260920171358.png",
     "System/Attachments/Pasted image 20260920171331.png",
