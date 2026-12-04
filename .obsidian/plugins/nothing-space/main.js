@@ -512,28 +512,77 @@ class SpaceView extends ItemView {
     this.contentEl.empty();this.contentEl.addClass('ns-view');
     this.ui=new SpaceUI(this.contentEl,this.plugin,this.type);this.plugin.interfaces.add(this.ui);await this.ui.refresh();
   }
-  async onClose() { this.plugin.interfaces.delete(this.ui);if(this.ui)this.ui.destroyed=true; }
+  async onClose() { this.plugin.interfaces.delete(this.ui);this.ui?.destroy(); }
 }
 class InlineSpace extends MarkdownRenderChild {
   constructor(el,plugin,tab='overview') {super(el);this.plugin=plugin;this.tab=tab;}
   onload() {this.ui=new SpaceUI(this.containerEl,this.plugin,HOME);this.ui.tab=this.tab;this.plugin.interfaces.add(this.ui);this.ui.refresh().catch(report);}
-  onunload() {this.plugin.interfaces.delete(this.ui);this.ui.destroyed=true;}
+  onunload() {this.plugin.interfaces.delete(this.ui);this.ui?.destroy();}
 }
 
 class SpaceUI {
-  constructor(root,plugin,type) {this.root=root;this.p=plugin;this.type=type;this.tab='overview';this.taskFilter='today';this.generation=0;this.libraryQuery='';this.libraryMode='catalog';this.libraryFolder='';this.activeReviewNum=null;this.vocabState=new Map();this.examSubject='math';this.examFilterNum=null;this.examBugFilter='active';}
-  async refresh() {
+  constructor(root,plugin,type) {
+    this.root=root;this.p=plugin;this.type=type;this.tab='overview';this.taskFilter='today';this.generation=0;this.libraryQuery='';this.libraryMode='catalog';this.libraryFolder='';this.activeReviewNum=null;this.vocabState=new Map();this.examSubject='math';this.examFilterNum=null;this.examBugFilter='active';
+    this.onFocusOut=()=>{
+      window.clearTimeout(this.blurTimer);
+      this.blurTimer=window.setTimeout(()=>{if(this.pendingRefresh&&!this.destroyed)this.refresh({background:true}).catch(report);},0);
+    };
+    root.addEventListener('focusout',this.onFocusOut);
+  }
+  destroy() {
+    this.destroyed=true;this.generation++;
+    window.clearTimeout(this.blurTimer);window.clearTimeout(this.enterTimer);
+    this.root.removeEventListener('focusout',this.onFocusOut);
+    this.focusCleanup?.();this.focusCleanup=null;
+  }
+  renderKey(d) {
+    const pick=keys=>Object.fromEntries(keys.map(k=>[k,d[k]]));
+    let visible;
+    if(this.type===NAV)visible={inboxCount:d.inboxCount};
+    else if(this.type===PULSE)visible={...pick(['today','weekEge','weekWork','weekEnglish','todayEnglishDone','inboxCount']),inbox:d.library.filter(f=>f.path.startsWith('00_Inbox/')).slice(0,2),days:Object.keys(d.activity).sort()};
+    // Focus owns its data, polling and editing state. Vault events must not remount it.
+    else if(this.tab==='focus')visible=null;
+    else if(this.tab==='practice')visible=pick(['wheelPath','wheelSectors','practiceNotes']);
+    else if(this.tab==='exams')visible=pick(['examsData']);
+    else if(this.tab==='library')visible=pick(['library']);
+    else if(this.tab==='week')visible=pick(['today','weekTasks','weekEge','weekWork','weekEnglish','scores']);
+    else visible={...pick(['today','todayFM','todayTasks','weekTasks','reviewItems','reviewDoneToday','allActiveBugs','activity','activeDays','anchor']),recent:d.recent.slice(0,3),hour:new Date().getHours()};
+    return JSON.stringify([this.type,this.tab,this.taskFilter,this.libraryQuery,this.libraryMode,this.libraryFolder,this.activeReviewNum,this.examSubject,this.examFilterNum,this.examBugFilter,[...this.vocabState],visible],(_,v)=>v instanceof TFile?{path:v.path,mtime:v.stat.mtime,size:v.stat.size}:v);
+  }
+  async refresh({background=false,data=null}={}) {
+    if(this.destroyed)return;
     const generation=++this.generation;
-    const data=await this.p.snapshot();if(this.destroyed||generation!==this.generation)return;
+    data ||= await this.p.snapshot();if(this.destroyed||generation!==this.generation)return;
+    if(this.lastRenderKey===this.renderKey(data)){this.pendingRefresh=false;return;}
     const focus=this.root.contains(document.activeElement)?document.activeElement:null;
-    const field=focus?.dataset?.nsField, value=focus?.value, start=focus?.selectionStart;
+    if(background&&focus?.matches('input:not([type="checkbox"]):not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')){this.pendingRefresh=true;return;}
+    const field=focus?.dataset?.nsField, value=focus?.value, start=focus?.selectionStart, end=focus?.selectionEnd;
     const draft=this.root.querySelector('[data-ns-field="task"]')?.value;
-    const scroll=this.root.scrollTop;
-    this.root.replaceChildren();this.root.classList.add('ns-app');this.root.classList.toggle('ns-sidebar',this.type!==HOME);
-    if(this.type===NAV)this.navigation(data);else if(this.type===PULSE)this.pulse(data);else this.dashboard(data);
+    const root=this.root,route=`${this.type}:${this.tab}`,sameRoute=this.renderedRoute===route;
+    const scroll=[];for(let el=root;el;el=el.parentElement)scroll.push([el,el.scrollTop,el.scrollLeft]);
+    const details=sameRoute?[...root.querySelectorAll('details')].map(el=>el.open):[];
+    const prompt=root.querySelector('.ns-vocab-prompt')?.textContent;
+    const revealed=root.querySelector('.ns-vocab-answer')?.hidden===false;
+    const staging=document.createElement('div'),previousCleanup=this.focusCleanup;
+    this.focusCleanup=null;
+    // Build off-screen; a failed render leaves the existing page intact.
+    try {
+      this.root=staging;
+      if(this.type===NAV)this.navigation(data);else if(this.type===PULSE)this.pulse(data);else this.dashboard(data);
+    } catch(err) {this.focusCleanup?.();this.focusCleanup=previousCleanup;throw err;}
+    finally {this.root=root;}
+    previousCleanup?.();
+    window.clearTimeout(this.enterTimer);
+    root.classList.add('ns-app');root.classList.toggle('ns-sidebar',this.type!==HOME);
+    root.classList.toggle('ns-enter',!sameRoute);
+    root.replaceChildren(...staging.childNodes);
+    if(!sameRoute)this.enterTimer=window.setTimeout(()=>root.classList.remove('ns-enter'),750);
+    root.querySelectorAll('details').forEach((el,i)=>{if(details[i]!==undefined)el.open=details[i];});
+    if(sameRoute&&revealed&&prompt===root.querySelector('.ns-vocab-prompt')?.textContent){const answer=root.querySelector('.ns-vocab-answer');if(answer)answer.hidden=false;}
     if(draft){const task=this.root.querySelector('[data-ns-field="task"]');if(task)task.value=draft;}
-    if(field) {const target=this.root.querySelector(`[data-ns-field="${field}"]`);if(target){target.value=value;target.focus({preventScroll:true});if(start!==null)target.setSelectionRange(start,start);}}
-    this.root.scrollTop=scroll;this.p.paintClock();
+    if(field) {const target=this.root.querySelector(`[data-ns-field="${field}"]`);if(target){target.value=value;target.focus({preventScroll:true});if(start!=null)target.setSelectionRange(start,end??start);}}
+    for(const [el,top,left] of scroll){el.scrollTop=top;el.scrollLeft=left;}
+    this.pendingRefresh=false;this.renderedRoute=route;this.lastRenderKey=this.renderKey(data);this.p.paintClock();
   }
   go(tab) {this.tab=tab;return this.refresh();}
   dashboard(d) {
@@ -775,7 +824,7 @@ class SpaceUI {
     element(header, 'span', 'ns-eyebrow', 'FOCUS / TIME & GYM');
     element(header, 'h1', 'ns-page-title', 'Твой ритм.\nТвоё время.');
     const mount = element(shell, 'div', 'ns-focus-mount');
-    this.mountFocus(mount);
+    this.focusCleanup=this.mountFocus(mount);
   }
   mountFocus(parent) {
     const host = element(parent, 'div', 'focus-app');
@@ -788,7 +837,7 @@ class SpaceUI {
     const localDt = ms => { const d = new Date(ms); return `${dateKeyLocal(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const timeStr = ms => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-    let state = null, selected = null, span = 7, editing = false, busy = false, syncingGym = false;
+    let state = null, selected = null, span = 7, editing = false, busy = false, syncingGym = false, disposed = false;
     let liveLabel = null, liveTotal = null, liveGoalFill = null, loadedAt = 0, lastRenderKey = '';
     const canControl = Boolean(execFile);
 
@@ -812,12 +861,13 @@ class SpaceUI {
     });
 
     const refresh = async (force = false) => {
-      if (busy || editing) return;
+      if (disposed || busy || editing) return;
       busy = true;
       try {
         const out = canControl
           ? await api(['dashboard'])
           : await this.p.app.vault.adapter.read('System/focus_snapshot.json');
+        if(disposed)return;
         const nextState = JSON.parse(out);
         const key = JSON.stringify([nextState.revision, nextState.isRunning, nextState.activeSubjectId, nextState.currentDate, nextState.mode, nextState.pomoMinutes, nextState.sessions?.length, nextState.isRunning ? null : nextState.liveTotals]);
         state = nextState;
@@ -828,6 +878,7 @@ class SpaceUI {
           render();
         }
       } catch (e) {
+        if(disposed)return;
         host.empty ? host.empty() : host.replaceChildren();
         const cardErr = el(host, 'section', 'ns-card');
         el(cardErr, 'p', 'focus-error', canControl
@@ -1177,6 +1228,7 @@ class SpaceUI {
     }, 15000);
 
     return () => {
+      disposed=true;
       window.clearInterval(ticker);
       window.clearInterval(poller);
     };
@@ -1470,7 +1522,7 @@ class NothingSpace extends Plugin {
     this.settings={...DEFAULTS,...await this.loadData()};
     const legacyKeys=['timer','duration','subject'];
     if(legacyKeys.some(key=>key in this.settings)){for(const key of legacyKeys)delete this.settings[key];await this.saveData(this.settings);}
-    this.interfaces=new Set();this.cache=new Map();this.creating=new Map();this.refreshId=null;this.currentDay=dateKey();
+    this.interfaces=new Set();this.cache=new Map();this.creating=new Map();this.refreshId=null;this.refreshGeneration=0;this.currentDay=dateKey();this.unloaded=false;
     this.registerView(HOME,leaf=>new SpaceView(leaf,this,HOME));this.registerView(NAV,leaf=>new SpaceView(leaf,this,NAV));this.registerView(PULSE,leaf=>new SpaceView(leaf,this,PULSE));
     this.registerMarkdownCodeBlockProcessor('nothing-space',(_,el,ctx)=>ctx.addChild(new InlineSpace(el,this,'overview')));
     this.registerMarkdownCodeBlockProcessor('nothing-space-focus',(_,el,ctx)=>ctx.addChild(new InlineSpace(el,this,'focus')));
@@ -1500,15 +1552,23 @@ class NothingSpace extends Plugin {
     this.registerObsidianProtocolHandler('focus',()=>this.activate('focus'));
     this.registerObsidianProtocolHandler('nothing-space',(p)=>this.activate(p.tab||'focus'));
     this.addSettingTab(new SpaceSettings(this.app,this));
-    for(const event of ['modify','create','delete','rename'])this.registerEvent(this.app.vault.on(event,file=>{if(file?.extension==='md'||event==='rename'){this.cache.delete(file?.path);this.scheduleRefresh();}}));
+    for(const event of ['modify','create','delete','rename'])this.registerEvent(this.app.vault.on(event,(file,oldPath)=>{if(['md','canvas','base'].includes(file?.extension)||event==='rename'){this.cache.delete(file?.path);if(oldPath)this.cache.delete(oldPath);this.scheduleRefresh();}}));
     this.registerEvent(this.app.metadataCache.on('resolved',()=>this.scheduleRefresh()));
     this.registerInterval(window.setInterval(()=>{this.paintClock();if(this.currentDay!==dateKey()){this.currentDay=dateKey();this.scheduleRefresh();}},1000));
     this.register(()=>window.clearTimeout(this.refreshId));
     this.app.workspace.onLayoutReady(()=>{if(this.settings.openOnStartup)this.activate().catch(report);});
   }
-  onunload(){for(const ui of this.interfaces)ui.destroyed=true;this.interfaces.clear();}
-  scheduleRefresh(){window.clearTimeout(this.refreshId);this.refreshId=window.setTimeout(()=>{for(const ui of this.interfaces)ui.refresh().catch(report);},350);}
-  async refresh(){this.cache.clear();await Promise.all([...this.interfaces].map(ui=>ui.refresh()));}
+  onunload(){this.unloaded=true;this.refreshGeneration++;window.clearTimeout(this.refreshId);for(const ui of this.interfaces)ui.destroy();this.interfaces.clear();}
+  scheduleRefresh(){if(this.unloaded)return;window.clearTimeout(this.refreshId);this.refreshId=window.setTimeout(()=>this.refresh({background:true}).catch(report),350);}
+  async refresh({background=false}={}){
+    if(this.unloaded)return;
+    window.clearTimeout(this.refreshId);
+    const generation=++this.refreshGeneration;
+    if(!background)this.cache.clear();
+    const data=await this.snapshot();
+    if(this.unloaded||generation!==this.refreshGeneration)return;
+    await Promise.all([...this.interfaces].map(ui=>ui.refresh({background,data})));
+  }
   async snapshot() {
     const files=this.app.vault.getMarkdownFiles(),today=dateKey(),start=monday(today),end=shift(start,6);
     const source=files.filter(f=>!f.path.startsWith('Archive/')&&(!f.path.startsWith('System/')||f.path.startsWith('System/Practice/'))&&(
@@ -1550,7 +1610,7 @@ class NothingSpace extends Plugin {
       const num=Number(e.fm.task_num),last=isoDate(e.fm.last_check);
       const canvas=this.app.vault.getFiles().find(f=>f.extension==='canvas'&&f.basename===`Номер ${num}`);
       const quizzes=e.tasks.filter(t=>/https?:\/\//.test(t.text));
-      const vocab=[];for(const base of (VOCAB_MAP[num]||[])){const f=files.find(x=>x.path===base||x.path===`${base}.md`);if(f)vocab.push(...parseTasks(await this.app.vault.cachedRead(f),f.path));}
+      const vocab=[];for(const base of (VOCAB_MAP[num]||[])){const entry=entries.find(x=>x.file.path===base||x.file.path===`${base}.md`);if(entry)vocab.push(...entry.tasks);}
       const doc=DOC_MAP[num]?(files.find(x=>x.path===DOC_MAP[num])?.path||null):null;
       return {num,title:e.file.basename.replace(/^Задание\s*\d+\s*/,'').replace(/\.md$/,''),path:e.file.path,last_check:last,daysAgo:daysSince(last,today),canvas:canvas?.path||null,doc,quizzes,vocab:sortVocab(vocab),quizTotal:quizzes.length,quizOpen:quizzes.filter(t=>!t.done).length};
     }))).sort((a,b)=>(a.last_check===today)-(b.last_check===today)||b.daysAgo-a.daysAgo||a.num-b.num);

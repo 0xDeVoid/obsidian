@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-03",
-  "activeSubjectId": "inf",
-  "isRunning": false,
-  "sessionStartEpoch": 0,
+  "currentDate": "2026-12-04",
+  "activeSubjectId": "math",
+  "isRunning": true,
+  "sessionStartEpoch": 1796367200335,
   "accumulatedMs": 0,
   "mode": "stopwatch",
   "pomoMinutes": 25,
@@ -212,6 +212,13 @@
       "inf": 6104637,
       "code": 0,
       "gym": 0
+    },
+    "2026-12-03": {
+      "rus": 0,
+      "math": 4368852,
+      "inf": 0,
+      "code": 0,
+      "gym": 8286000
     }
   },
   "sessions": [
@@ -714,11 +721,72 @@
       "endedAt": 1796222313191,
       "durationMs": 2504637,
       "mode": "stopwatch"
+    },
+    {
+      "id": "9bea1737bad3476a848040f105fc86fc",
+      "mode": "manual",
+      "subject": "math",
+      "note": "",
+      "date": "2026-12-03",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 2100000,
+      "deleted": true
+    },
+    {
+      "id": "d3f95ec036954c9fb75e61073e5b9f5d",
+      "mode": "manual",
+      "subject": "math",
+      "note": "",
+      "date": "2026-12-03",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 2400000
+    },
+    {
+      "id": "294a65da1d034a7c9ac55a28706dfebf",
+      "date": "2026-12-03",
+      "subject": "math",
+      "startedAt": 1796280819205,
+      "endedAt": 1796282788057,
+      "durationMs": 1968852,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "0aabc47bc47542b48b73b74a36c74262",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Wednesday | weak 2 · 15 816 кг",
+      "externalId": "lyfta-39177603",
+      "date": "2026-12-03",
+      "startedAt": 1796294052000,
+      "endedAt": 1796302338000,
+      "durationMs": 8286000
+    },
+    {
+      "id": "18cb6f8a8aa441198820171fdebd11ce",
+      "date": "2026-12-03",
+      "subject": "math",
+      "startedAt": 1796320194392,
+      "endedAt": 1796320207063,
+      "durationMs": 12671,
+      "mode": "stopwatch",
+      "deleted": true
+    },
+    {
+      "id": "f285f0fdc27c4530be39f10a9f16be6f",
+      "date": "2026-12-03",
+      "subject": "math",
+      "startedAt": 1796320209741,
+      "endedAt": 1796320241804,
+      "durationMs": 32063,
+      "mode": "stopwatch",
+      "deleted": true
     }
   ],
-  "revision": 93,
+  "revision": 107,
   "lastReminder": "1796097244281-1",
-  "nowMs": 1796267313235,
+  "nowMs": 1796367200335,
   "elapsedMs": 0,
   "liveTotals": {
     "rus": 0,
