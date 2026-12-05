@@ -18,21 +18,35 @@
             }
           },
           {
-            "id": "79a6d79464ab0036",
+            "id": "6a4e6692f7eea183",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "02_Log/Week/2026-W49.md",
+                "file": "System/Practice/Триггеры прокрастинации.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "2026-W49"
+              "title": "Триггеры прокрастинации"
             }
           },
           {
-            "id": "06a534f3876d6d01",
+            "id": "f8ddfd9cf150194d",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "System/Practice/Триггеры прокрастинации.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Триггеры прокрастинации"
+            }
+          },
+          {
+            "id": "edae2c5e98f03662",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -46,7 +60,21 @@
             }
           },
           {
-            "id": "c62d3bbed810ac9f",
+            "id": "fbed9a4398358cae",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Dashboard.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Dashboard"
+            }
+          },
+          {
+            "id": "53e1faf2fb8b1f12",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -321,22 +349,23 @@
       "obsidian-git:Open Git source control": true
     }
   },
-  "active": "c62d3bbed810ac9f",
+  "active": "53e1faf2fb8b1f12",
   "lastOpenFiles": [
-    "02_Log/Days/2026-12-03.md.povqbebm.tmp",
-    "02_Log/Days/2026-12-03.md.osghs3so.tmp",
-    "02_Log/Days/2026-12-03.md.44pi8nlz.tmp",
-    "02_Log/Days/2026-12-03.md.8p1tq9rb.tmp",
-    "02_Log/Days/2026-12-03.md.sm19_ir8.tmp",
-    "02_Log/Days/2026-12-03.md.2kzlhnfb.tmp",
-    "02_Log/Days/2026-12-03.md.5rd5g7t1.tmp",
-    "02_Log/Days/2026-12-03.md.xtrwiw2h.tmp",
-    "02_Log/Days/2026-12-03.md.sydpsdyl.tmp",
-    "02_Log/Days/2026-12-03.md.bk2rxg24.tmp",
-    "02_Log/Days/2026-12-03.md.c5qemf_1.tmp",
-    "00_Inbox/страшно.md",
-    "02_Log/Week/2026-W49.md",
+    "02_Log/Days/2026-12-04.md.fmajl3e2.tmp",
+    "02_Log/Days/2026-12-04.md.11m44arz.tmp",
+    "02_Log/Days/2026-12-04.md.wbkgbmxx.tmp",
+    "02_Log/Days/2026-12-04.md.cjp5j67w.tmp",
     "Dashboard.md",
+    "02_Log/Days/2026-12-04.md.ee6_7_vl.tmp",
+    "02_Log/Days/2026-12-04.md.y4_l_r7c.tmp",
+    "02_Log/Days/2026-12-04.md.nxrrw0pz.tmp",
+    "02_Log/Days/2026-12-04.md.27jzbikr.tmp",
+    "02_Log/Days/2026-12-04.md._fsy5yq5.tmp",
+    "02_Log/Days/2026-12-04.md.v3eu2pi9.tmp",
+    "02_Log/Days/2026-12-04.md.cbul7uhm.tmp",
+    "System/Practice/Триггеры прокрастинации.md",
+    "02_Log/Week/2026-W49.md",
+    "00_Inbox/страшно.md",
     "02_Log/Days/2026-12-03.md",
     "02_Log/Days/2026-12-01.md",
     "02_Log/Days/2026-12-02.md",
@@ -358,7 +387,6 @@
     "Archive/Ежедневник/Планы по неделям/2026/Неделя 9.md",
     "Archive/Ежедневник/Планы по неделям/2026/Неделя 8.md",
     "Archive/Ежедневник/Планы по неделям/2026/Неделя 7.md",
-    "Archive/Ежедневник/Планы по неделям/2026/Неделя 6.md",
     "System/Attachments/Pasted image 20260920171406.png",
     "System/Attachments/Pasted image 20260920171358.png",
     "System/Attachments/Pasted image 20260920171331.png",

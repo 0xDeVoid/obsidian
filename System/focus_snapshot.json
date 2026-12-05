@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-04",
+  "currentDate": "2026-12-05",
   "activeSubjectId": "math",
-  "isRunning": true,
-  "sessionStartEpoch": 1796367200335,
+  "isRunning": false,
+  "sessionStartEpoch": 0,
   "accumulatedMs": 0,
   "mode": "stopwatch",
   "pomoMinutes": 25,
@@ -219,6 +219,13 @@
       "inf": 0,
       "code": 0,
       "gym": 8286000
+    },
+    "2026-12-04": {
+      "rus": 0,
+      "math": 5532138,
+      "inf": 0,
+      "code": 0,
+      "gym": 8875000
     }
   },
   "sessions": [
@@ -782,11 +789,31 @@
       "durationMs": 32063,
       "mode": "stopwatch",
       "deleted": true
+    },
+    {
+      "id": "4bb3edaefa084e0e972631d705d18653",
+      "date": "2026-12-04",
+      "subject": "math",
+      "startedAt": 1796367200335,
+      "endedAt": 1796372732473,
+      "durationMs": 5532138,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "b160c348529e47f092de63b18954747f",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Friday | weak 2 · 19 351 кг",
+      "externalId": "lyfta-39303493",
+      "date": "2026-12-04",
+      "startedAt": 1796382071000,
+      "endedAt": 1796390946000,
+      "durationMs": 8875000
     }
   ],
-  "revision": 107,
-  "lastReminder": "1796097244281-1",
-  "nowMs": 1796367200335,
+  "revision": 111,
+  "lastReminder": "1796367200335-1",
+  "nowMs": 1796451505170,
   "elapsedMs": 0,
   "liveTotals": {
     "rus": 0,

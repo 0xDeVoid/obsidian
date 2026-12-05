@@ -10,6 +10,8 @@ const PULSE = 'nothing-space-pulse';
 const DAY = '02_Log/Days/';
 const WEEK = '02_Log/Week/';
 const WHEEL_PATH = 'System/Practice/Колесо баланса.md';
+const TRIGGERS_PATH = 'System/Practice/Триггеры прокрастинации.md';
+const MO_TRIGGERS = ['Скучная', 'Бесплодность усилий', 'Сложная', 'Неструктурированная', 'Нет ценности', 'Нет награды внутри'];
 const EXAMS_PATH = 'System/Practice/Пробники.md';
 const ANCHOR_PATH = 'System/Practice/Якорь.md';
 const EXAM_SUBJECTS = [
@@ -190,6 +192,29 @@ function serializeWheel(content, sectors, today=dateKey()) {
   }
   return out;
 }
+function parseTriggers(content) {
+  const items=[];
+  for(const raw of String(content).split('\n')){
+    const line=raw.trim();
+    if(!line.startsWith('|')||/^\|[\s:-]+\|/.test(line)||/\|\s*Задача\s*\|/.test(line))continue;
+    const cols=line.slice(1,-1).split('|').map(c=>c.trim());
+    if(cols.length<3||!cols[0])continue;
+    const task=cols[0].replace(/^\*\*(.+)\*\*$/,'$1').trim();
+    const triggers=cols[1].split(',').map(x=>x.trim()).filter(Boolean);
+    const contra=cols[2];
+    if(task)items.push({task,triggers,contra});
+  }
+  return items;
+}
+function serializeTriggers(content, items, today=dateKey()) {
+  let out=String(content);
+  if(/^updated:\s*[^\r\n]*/m.test(out))out=out.replace(/^updated:\s*[^\r\n]*/m,`updated: ${today}`);
+  const esc=s=>String(s||'').replace(/\|/g,'/').replace(/[\r\n]+/g,' ').trim();
+  const rows=items.map(x=>`| **${esc(x.task)}** | ${esc((x.triggers||[]).join(', '))||'—'} | ${esc(x.contra)||'—'} |`).join('\n');
+  const table=`## Разбор задач и контры\n\n| Задача | Триггеры | Контра (рабочий формат) |\n| :--- | :--- | :--- |\n${rows?rows+'\n':''}`;
+  if(/## Разбор задач и контры[\s\S]*/.test(out))return out.replace(/## Разбор задач и контры[\s\S]*/,table);
+  return `${out.trimEnd()}\n\n${table}`;
+}
 function parseExamNums(str) {
   if (!str || /^[—\-–\s]+$/.test(str)) return [];
   return [...new Set(String(str).split(/[,;\s]+/).map(x => Number(x.replace(/^№/, ''))).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
@@ -294,10 +319,15 @@ function computeExamMatrix(subjectMeta, subjectData) {
     const failCount = histFails + standaloneFails;
     const inLatestError = latest ? latest.errors.includes(n) : false;
     const inLatestDoubt = latest ? latest.doubts.includes(n) : false;
+    let cleanStreak = 0;
+    for (let i = sortedHistory.length - 1; i >= 0; i--) {
+      if (sortedHistory[i].errors.includes(n) || sortedHistory[i].doubts.includes(n)) break;
+      cleanStreak++;
+    }
     let status = 'idle';
     if (activeBugs.length > 0 || inLatestError) status = 'bug';
     else if (inLatestDoubt) status = 'warn';
-    else if (sortedHistory.length > 0 && (failCount > 0 || resolvedBugs.length > 0)) status = 'recovered';
+    else if (sortedHistory.length > 0 && (failCount > 0 || resolvedBugs.length > 0)) status = cleanStreak >= 3 ? 'ok' : 'recovered';
     else if (resolvedBugs.length > 0) status = 'warn';
     else if (sortedHistory.length > 0) status = 'ok';
     tiles.push({ num: n, status, failCount, activeCount: activeBugs.length, inLatestError, inLatestDoubt });
@@ -392,6 +422,43 @@ class WheelEditModal extends Modal {
       }finally{save.disabled=false;}
     },'ns-button ns-primary','check');
     nameIn.focus();
+  }
+  onClose(){this.contentEl.empty();}
+}
+class TriggerEditModal extends Modal {
+  constructor(plugin,items,index=-1){super(plugin.app);this.plugin=plugin;this.items=items;this.index=index;}
+  onOpen(){
+    this.modalEl.addClass('ns-modal');const c=this.contentEl;
+    const isNew=this.index<0,cur=isNew?{task:'',triggers:[],contra:''}:{...this.items[this.index],triggers:[...(this.items[this.index].triggers||[])]};
+    label(c,'ТРИГГЕРЫ ПРОКРАСТИНАЦИИ',isNew?'НОВЫЙ РАЗБОР':`ЗАДАЧА ${this.index+1}`);
+    element(c,'h2','ns-modal-title',isNew?'Разобрать задачу':cur.task);
+    element(c,'div','ns-field-label','Задача');
+    const taskIn=input(c,'Например: Веб 1–18 по планику на 4 часа…');taskIn.value=cur.task;
+    element(c,'div','ns-field-label','Триггеры МО (выбери что бьёт)');
+    const selected=new Set(cur.triggers);
+    const pills=element(c,'div','ns-trigger-pills');
+    MO_TRIGGERS.forEach(t=>{
+      button(pills,t,()=>{if(selected.has(t))selected.delete(t);else selected.add(t);pills.querySelectorAll('.ns-trigger-pill').forEach((b,i)=>b.classList.toggle('is-active',selected.has(MO_TRIGGERS[i])));},`ns-trigger-pill ${selected.has(t)?'is-active':''}`);
+    });
+    element(c,'div','ns-field-label','Контра (рабочий формат)');
+    const contraIn=element(c,'textarea','ns-capture-text ns-modal-area');contraIn.rows=3;contraIn.value=cur.contra;contraIn.placeholder='На сколько квантов/минут режем? В чём спарринг?';
+    const footer=element(c,'div','ns-modal-footer');
+    if(!isNew){
+      button(footer,'Удалить',async()=>{
+        const next=this.items.filter((_,idx)=>idx!==this.index);
+        await this.plugin.saveTriggers(next);this.close();
+      },'ns-button ns-danger-btn','trash-2');
+    }else element(footer,'span','ns-kbd','Сохраняется в Триггеры прокрастинации.md');
+    const save=button(footer,'Сохранить',async()=>{
+      const task=taskIn.value.trim();if(!task){taskIn.focus();return;}
+      save.disabled=true;
+      try{
+        const item={task,triggers:[...selected],contra:contraIn.value.trim()};
+        const next=isNew?[...this.items,item]:this.items.map((x,idx)=>idx===this.index?item:x);
+        await this.plugin.saveTriggers(next);this.close();
+      }finally{save.disabled=false;}
+    },'ns-button ns-primary','check');
+    taskIn.focus();
   }
   onClose(){this.contentEl.empty();}
 }
@@ -1298,6 +1365,27 @@ class SpaceUI {
       }
     });
 
+    const triggers=d.triggerItems||[];
+    const trigCard=card(shell,'ns-practice-hub');
+    const trigHead=label(trigCard,'ТРИГГЕРЫ ПРОКРАСТИНАЦИИ · КОНСТРУКТОР',`${triggers.length} РАЗБОР.`);
+    const trigAct=element(trigHead,'div','ns-practice-actions');
+    button(trigAct,'+ Разбор задачи',()=>new TriggerEditModal(this.p,triggers,-1).open(),'ns-button','plus');
+    button(trigAct,'Открыть файл ↗',()=>this.p.open(TRIGGERS_PATH),'ns-text-link');
+    const trigGrid=element(trigCard,'div','ns-trigger-grid');
+    triggers.forEach((item,idx)=>{
+      const box=element(trigGrid,'div','ns-trigger-card');
+      box.style.animationDelay=`${idx*35}ms`;
+      const top=element(box,'div','ns-wheel-item-top');
+      element(top,'strong','ns-trigger-title',item.task);
+      button(top,'',()=>new TriggerEditModal(this.p,triggers,idx).open(),'ns-step-btn ns-edit-btn','pencil');
+      if(item.triggers?.length){
+        const tags=element(box,'div','ns-trigger-tags');
+        item.triggers.forEach(t=>element(tags,'span','ns-trigger-tag',t));
+      }
+      if(item.contra)element(box,'p','ns-trigger-contra',`→ ${item.contra}`);
+    });
+    if(!triggers.length)element(trigGrid,'p','ns-muted','Пока пусто — нажми «+ Разбор задачи», когда попадётся тяжёлый монолит.');
+
     const hub=card(shell,'ns-practice-hub');
     const hubHead=label(hub,'ВСЕ ЗАПОЛНЕННЫЕ УПРАЖНЕНИЯ МО',`${(d.practiceNotes||[]).length} МАТ.`);
     button(hubHead,'Кодекс МО (37 лекций) ↗',()=>this.p.open('03_Knowledge/Мышление и Продуктивность/README.md'),'ns-text-link');
@@ -1578,9 +1666,10 @@ class NothingSpace extends Plugin {
     const entries=await Promise.all(source.map(async f=>{
       const version=`${f.stat.mtime}:${f.stat.size}`,cached=this.cache.get(f.path);if(cached?.version===version)return cached;
       const content=await this.app.vault.cachedRead(f),fm=frontmatter(content),wheel=(f.path===WHEEL_PATH||fm.type==='mo-practice')?parseWheel(content):null;
+      const triggers=f.path===TRIGGERS_PATH?parseTriggers(content):null;
       const exams=f.path===EXAMS_PATH?parseExams(content):null;
       const anchor=f.path===ANCHOR_PATH?parseAnchor(content,fm):null;
-      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel,exams,anchor};this.cache.set(f.path,entry);return entry;
+      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel,triggers,exams,anchor};this.cache.set(f.path,entry);return entry;
     }));
     const tasks=entries.flatMap(e=>e.tasks),daily=entries.filter(e=>e.file.path.startsWith(DAY));
     const weekTasks=tasks.filter(t=>t.date>=start&&t.date<=end&&(t.path.startsWith(DAY)||t.path.startsWith(WEEK)));
@@ -1620,6 +1709,7 @@ class NothingSpace extends Plugin {
       return {path:e.file.path,week:e.file.basename,values};
     }).filter(e=>Object.keys(e.values).length).sort((a,b)=>a.week.localeCompare(b.week));
     const wheelEntry=entries.find(e=>e.file.path===WHEEL_PATH)||entries.find(e=>e.fm.type==='mo-practice'&&e.wheel?.length);
+    const triggersEntry=entries.find(e=>e.file.path===TRIGGERS_PATH);
     const examsEntry=entries.find(e=>e.file.path===EXAMS_PATH);
     const anchorEntry=entries.find(e=>e.file.path===ANCHOR_PATH);
     const examsData=examsEntry?.exams||{math:{bugs:[],history:[]},rus:{bugs:[],history:[]},inf:{bugs:[],history:[]}};
@@ -1627,7 +1717,7 @@ class NothingSpace extends Plugin {
     const practiceNotes=entries.filter(e=>e.fm.type==='mo-practice').map(e=>({
       path:e.file.path,title:e.file.basename,exercise:e.fm.exercise||'',updated:isoDate(e.fm.updated)||''
     })).sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')||a.title.localeCompare(b.title));
-    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],practiceNotes,examsData,allActiveBugs,anchor:anchorEntry?.anchor||null};
+    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],triggerItems:triggersEntry?.triggers||[],practiceNotes,examsData,allActiveBugs,anchor:anchorEntry?.anchor||null};
   }
   async activate(tab='overview',folder) {
     let leaf=this.app.workspace.getLeavesOfType(HOME)[0];
@@ -1701,6 +1791,12 @@ class NothingSpace extends Plugin {
     await this.refresh();
     new Notice(toggledDone?'English отмечен в плане недели':'Отметка English снята');
   }
+  async saveTriggers(items){
+    const base=`---\ncssclasses: [space-note]\ntype: mo-practice\nexercise: "Л3. У2. Триггеры прокрастинации"\nupdated: ${dateKey()}\n---\n# Триггеры прокрастинации\n\n[[Dashboard|← SPACE]] · [[System/Practice/Колесо баланса|Колесо баланса]]\n\n## Разбор задач и контры\n\n| Задача | Триггеры | Контра (рабочий формат) |\n| :--- | :--- | :--- |\n`;
+    const f=await this.ensure(TRIGGERS_PATH,base);
+    await this.app.vault.process(f,content=>serializeTriggers(content,items,dateKey()));
+    await this.refresh();
+  }
   async saveWheel(sectors){
     const path=WHEEL_PATH;
     const base=`---\ncssclasses: [space-note]\ntype: mo-practice\nexercise: "Л1. У2. Колесо баланса"\nupdated: ${dateKey()}\n---\n# Колесо баланса\n\n[[Dashboard|← SPACE]] · [[Фокус|Фокус]] · [[03_Knowledge/Мышление и Продуктивность/README|Кодекс МО]]\n\n## Срез · ${dateKey()}\n\n## Разбор по сферам\n\n## История замеров\n`;
@@ -1766,4 +1862,4 @@ class NothingSpace extends Plugin {
   paintClock(){if(document.hidden)return;const text=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});for(const ui of this.interfaces)ui.root.querySelectorAll('.ns-clock').forEach(el=>{if(el.textContent!==text)el.textContent=text;});}
 }
 module.exports=NothingSpace;
-module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,isEnglishTask,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,parseWheel,serializeWheel,parseExamNums,parseExams,serializeExams,computeExamMatrix,EXAM_SUBJECTS,SpaceUI,CaptureModal,ExamModal};
+module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,isEnglishTask,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,parseWheel,serializeWheel,parseTriggers,serializeTriggers,parseExamNums,parseExams,serializeExams,computeExamMatrix,EXAM_SUBJECTS,SpaceUI,CaptureModal,ExamModal};
