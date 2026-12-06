@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-05",
+  "currentDate": "2026-12-06",
   "activeSubjectId": "math",
   "isRunning": false,
   "sessionStartEpoch": 0,
@@ -226,6 +226,13 @@
       "inf": 0,
       "code": 0,
       "gym": 8875000
+    },
+    "2026-12-05": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0,
+      "gym": 0
     }
   },
   "sessions": [
@@ -811,9 +818,9 @@
       "durationMs": 8875000
     }
   ],
-  "revision": 111,
+  "revision": 112,
   "lastReminder": "1796367200335-1",
-  "nowMs": 1796451505170,
+  "nowMs": 1796515244703,
   "elapsedMs": 0,
   "liveTotals": {
     "rus": 0,
