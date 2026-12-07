@@ -136,7 +136,7 @@ function dayContent(key) {
 }
 function weekContent(key) {
   const start=weekStart(key);
-  return `---\ntype: week\ncssclasses: [space-note]\ntags: [week]\nrus_score:\nmath_score:\ninf_score:\n---\n# Неделя ${key.split('-W')[1]} / ${start} — ${shift(start,6)}\n\n[[Dashboard|← SPACE]]\n\n> [!focus] Главное на неделю\n> Один результат, который сделает эту неделю полезной.\n\n## Ритм недели\n\n\`\`\`dataview\nTABLE work_time AS "Код, ч", ege_time AS "Учёба, ч", gym_weight AS "Зал, кг"\nFROM "02_Log/Days"\nWHERE file.name >= "${start}" AND file.name <= "${shift(start,6)}"\nSORT file.name ASC\n\`\`\`\n\n## План по дням\n\n${DAYS.map((d,i)=>`#### ${d} — ${shift(start,i)}\n- [ ] Английский\n\n`).join('')}## Итоги\n- **Получилось:**\n- **Изменить на следующей неделе:**\n`;
+  return `---\ntype: week\ncssclasses: [space-note]\ntags: [week]\nrus_score:\nmath_score:\ninf_score:\n---\n# Неделя ${key.split('-W')[1]} / ${start} — ${shift(start,6)}\n\n[[Dashboard|← SPACE]]\n\n> [!focus] Главное на неделю\n> Один результат, который сделает эту неделю полезной.\n\n## Ритм недели\n\n\`\`\`dataview\nTABLE work_time AS "Код, ч", ege_time AS "Учёба, ч", gym_weight AS "Зал, кг"\nFROM "02_Log/Days"\nWHERE file.name >= "${start}" AND file.name <= "${shift(start,6)}"\nSORT file.name ASC\n\`\`\`\n\n## План по дням\n\n${DAYS.map((d,i)=>`#### ${d} — ${shift(start,i)}\n- [ ] Английский\n- [ ] Повторение русский\n\n`).join('')}## Итоги\n- **Получилось:**\n- **Изменить на следующей неделе:**\n`;
 }
 function scoreValues(value) {
   if(value===null||value===undefined||value===''||typeof value==='boolean')return [];

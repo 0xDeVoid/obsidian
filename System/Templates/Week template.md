@@ -44,7 +44,7 @@ SORT file.name ASC
 `;
 tR += '\x60\x60\x60\n\n## План по дням\n\n';
 for (let i = 0; i < 7; i++) {
-  tR += `#### ${days[i]} — ${start.clone().add(i, 'days').format('YYYY-MM-DD')}\n- [ ] Английский\n\n`;
+  tR += `#### ${days[i]} — ${start.clone().add(i, 'days').format('YYYY-MM-DD')}\n- [ ] Английский\n- [ ] Повторение русский\n\n`;
 }
 tR += `## Итоги
 - **Получилось:**
