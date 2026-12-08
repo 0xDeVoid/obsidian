@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-07",
-  "activeSubjectId": "math",
+  "currentDate": "2026-12-08",
+  "activeSubjectId": "rus",
   "isRunning": false,
   "sessionStartEpoch": 0,
   "accumulatedMs": 0,
@@ -15,7 +15,7 @@
       "name": "Русский язык",
       "color": "#89b4fa",
       "icon": "󰗚",
-      "todayMs": 0,
+      "todayMs": 3172205,
       "goalMinutes": 60
     },
     {
@@ -23,7 +23,7 @@
       "name": "Математика",
       "color": "#e50914",
       "icon": "󰿈",
-      "todayMs": 8300200,
+      "todayMs": 3988655,
       "goalMinutes": 120
     },
     {
@@ -47,7 +47,7 @@
       "name": "Зал",
       "color": "#cba6f7",
       "icon": "󰖽",
-      "todayMs": 8832000,
+      "todayMs": 0,
       "goalMinutes": 90
     }
   ],
@@ -240,6 +240,13 @@
       "inf": 0,
       "code": 0,
       "gym": 0
+    },
+    "2026-12-07": {
+      "rus": 0,
+      "math": 8300200,
+      "inf": 0,
+      "code": 0,
+      "gym": 8832000
     }
   },
   "sessions": [
@@ -870,17 +877,54 @@
       "endedAt": 1796652620551,
       "durationMs": 4324348,
       "mode": "stopwatch"
+    },
+    {
+      "id": "002d6084ff544645b2fb94be4aa48df6",
+      "mode": "manual",
+      "subject": "math",
+      "note": "",
+      "date": "2026-12-08",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 1200000
+    },
+    {
+      "id": "8cde5ef888a7467b9c5ef8e89d7e3a3e",
+      "date": "2026-12-08",
+      "subject": "math",
+      "startedAt": 1796708643762,
+      "endedAt": 1796709199846,
+      "durationMs": 556084,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "b8a5142f2c1c443782b7d103d97de6aa",
+      "date": "2026-12-08",
+      "subject": "math",
+      "startedAt": 1796710326054,
+      "endedAt": 1796712558625,
+      "durationMs": 2232571,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "b5bc5cda047f49618d96bba4217603a0",
+      "date": "2026-12-08",
+      "subject": "rus",
+      "startedAt": 1796728992649,
+      "endedAt": 1796732164854,
+      "durationMs": 3172205,
+      "mode": "stopwatch"
     }
   ],
-  "revision": 123,
+  "revision": 131,
   "lastReminder": "1796648296203-1",
-  "nowMs": 1796652620551,
+  "nowMs": 1796732164854,
   "elapsedMs": 0,
   "liveTotals": {
-    "rus": 0,
-    "math": 8300200,
+    "rus": 3172205,
+    "math": 3988655,
     "inf": 0,
     "code": 0,
-    "gym": 8832000
+    "gym": 0
   }
 }

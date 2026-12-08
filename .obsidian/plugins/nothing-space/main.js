@@ -30,7 +30,24 @@ const LIBRARY_SPACES = [
   { title:'Спорт', path:'03_Knowledge/Спорт/', icon:'dumbbell', note:'Программа и прогрессия' },
   { title:'Жизнь & проекты', path:'01_Domains/', icon:'orbit', note:'Личные области и направления' }
 ];
+const RULES_MAP = {
+  7:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 7 (формы слова)/Правила'],
+  8:['03_Knowledge/ЕГЭ/Русский/Номера/!!! Задание 8 (синтаксические нормы)/Правила'],
+  9:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 9 (корни)/Правила'],
+  10:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 10 (приставки)/Правила'],
+  11:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 11 (Суффиксы)/Правила'],
+  12:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 12 (окончание главголов и суффиксы причастий)/Правила'],
+  13:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Правила'],
+  15:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 15 (Н и НН)/Правила'],
+  16:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 16 (ССП и однородные)/Правила'],
+  17:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 17 (прич и дееприч оборот)/Правила'],
+  18:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 18 (вводные слова и обращения)/Правила'],
+  19:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 19 (СПП)/Правила'],
+  20:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 20 (Сп с разными видами связей)/Правила'],
+  22:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 22 (средства выразительности)/Правила']
+};
 const VOCAB_MAP = {
+  4:['03_Knowledge/ЕГЭ/Русский/00_Словник_Ударения'],
   5:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 5 (паронимы)/Словник паронимов'],
   7:['03_Knowledge/ЕГЭ/Русский/Номера/Задание 7 (формы слова)/Ошибки квизы'],
   8:['03_Knowledge/ЕГЭ/Русский/Номера/!!! Задание 8 (синтаксические нормы)/Ошибки в квизах'],
@@ -54,6 +71,19 @@ function sortVocab(items) {
     const da=a.text.match(/🗓️(\d{4}-\d{2}-\d{2})/)?.[1]||'',db=b.text.match(/🗓️(\d{4}-\d{2}-\d{2})/)?.[1]||'';
     return da.localeCompare(db);
   });
+}
+function sampleVocab(items, limit = 10, today = dateKey()) {
+  if (!items.length) return [];
+  const scored = items.map(item => {
+    const fails = Number(item.text.match(/\[fails:: (\d+)\]/)?.[1] || 0);
+    const dateStr = item.text.match(/🗓️(\d{4}-\d{2}-\d{2})/)?.[1] || null;
+    const days = daysSince(dateStr, today);
+    const w = 1 + (item.done ? 0 : 4) + fails * 6 + Math.min(days, 30) * 0.25;
+    const key = Math.pow(Math.max(1e-9, Math.random()), 1 / w);
+    return { item, key };
+  });
+  scored.sort((a, b) => b.key - a.key);
+  return scored.slice(0, limit).map(x => x.item);
 }
 const fmt = n => Number(n || 0).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
 const pad = n => String(n).padStart(2, '0');
@@ -154,7 +184,15 @@ function daysSince(value,today=dateKey()) {const key=isoDate(value);return key?M
 function vocabParts(text) {
   const clean=String(text).replace(/\[fails:: \d+\]/g,'').replace(/ 🗓️\d{4}-\d{2}-\d{2}/g,'').trim();
   const answer=clean.match(/<details>[\s\S]*?<\/summary>([\s\S]*?)<\/details>/i)?.[1]?.trim()||'Ответ спрятан в источнике';
-  return {prompt:clean.replace(/<details>[\s\S]*?<\/details>/gi,'').trim(),answer};
+  return {prompt:clean.replace(/<details>[\s\S]*?<\/details>/gi,'').replace(/\*\*/g,'').trim(),answer};
+}
+function renderInlineMd(el, text) {
+  const tokens=[];
+  let s=String(text||'').replace(/<br\s*\/?>/gi,'\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  s=s.replace(/`([^`\n]+)`/g,(_,c)=>{const i=tokens.length;tokens.push(`<code>${c}</code>`);return `\x00${i}\x00`;});
+  s=s.replace(/\*\*([\s\S]+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^\w*])\*([^*\n]+)\*(?=[^\w*]|$)/g,'$1<em>$2</em>');
+  s=s.replace(/\x00(\d+)\x00/g,(_,i)=>tokens[Number(i)]).replace(/\n/g,'<br>');
+  el.innerHTML=s;
 }
 function quizLabel(text,index) { return String(text).match(/\(([^)]+)\)/)?.[1]||`КВИЗ #${index+1}`; }
 function wheelZone(score) { return score<=5?'🔴':score===6?'🟡':'🟢'; }
@@ -792,7 +830,9 @@ class SpaceUI {
     if(item.doc)button(actions,'Словник',()=>this.p.open(item.doc),'ns-button','file-text');
     const done=button(actions,item.last_check===d.today?'✓ Сегодня':'Повторил',async()=>{this.activeReviewNum=d.reviewItems.find(x=>x.num!==item.num&&x.last_check!==d.today)?.num||item.num;await this.p.markReview(item);},'ns-button ns-review-done','check');done.disabled=item.last_check===d.today;
     if(item.quizzes.length){const q=element(c,'div','ns-review-material');label(q,`🎯 КВИЗЫ (${item.quizOpen} ИЗ ${item.quizTotal})`,'ОТКРОЙ И ПРОЙДИ');const row=element(q,'div','ns-quiz-row');[...item.quizzes].sort((a,b)=>Number(a.done)-Number(b.done)).slice(0,6).forEach((quiz,i)=>button(row,`${quiz.done?'✓':'↗'} ${quizLabel(quiz.text,i)}`,()=>this.p.openQuiz(item,quiz),`ns-quiz-button ${quiz.done?'is-done':''}`));}
-    if(item.vocab.length){const key=`${item.num}:${d.today}`,state=this.vocabState.get(key)||{index:0,batch:item.vocab.slice(0,10)};this.vocabState.set(key,state);const v=element(c,'div','ns-vocab-material');label(v,`📖 КАРТОЧКИ · ЗАДАНИЕ ${item.num}`,`${Math.min(state.index,state.batch.length)} / ${state.batch.length}`);const progress=element(v,'div','ns-vocab-progress');element(progress,'i','').style.width=`${state.batch.length?100*Math.min(state.index,state.batch.length)/state.batch.length:0}%`;if(state.index>=state.batch.length)element(v,'p','ns-vocab-complete','Словник закрыт на сегодня. Красиво.');else {const current=state.batch[state.index],parts=vocabParts(current.text),face=element(v,'div','ns-vocab-card');element(face,'strong','ns-vocab-prompt',parts.prompt||current.label);const answer=element(face,'div','ns-vocab-answer');answer.textContent=parts.answer;answer.hidden=true;button(face,'◉ Показать ответ',()=>{answer.hidden=!answer.hidden;},'ns-vocab-reveal');const va=element(v,'div','ns-vocab-actions');button(va,'✓ ЗНАЮ',()=>this.p.processVocab(item,current,true),'ns-vocab-button ns-vocab-know');button(va,'✕ ОШИБСЯ',()=>this.p.processVocab(item,current,false),'ns-vocab-button ns-vocab-fail');}}
+    const renderDeck=(cards,deckType,title,doneText,moreText)=>{if(!cards.length)return;const key=`${item.num}:${deckType}:${d.today}`,state=this.vocabState.get(key)||{index:0,batch:sampleVocab(cards,10,d.today)};this.vocabState.set(key,state);const v=element(c,'div','ns-vocab-material');label(v,title,`${Math.min(state.index,state.batch.length)} / ${state.batch.length}`);const progress=element(v,'div','ns-vocab-progress');element(progress,'i','').style.width=`${state.batch.length?100*Math.min(state.index,state.batch.length)/state.batch.length:0}%`;if(state.index>=state.batch.length){element(v,'p','ns-vocab-complete',doneText);button(v,moreText,()=>{this.vocabState.delete(key);return this.refresh();},'ns-button','shuffle');}else {const current=state.batch[state.index],parts=vocabParts(current.text),face=element(v,'div','ns-vocab-card'),promptEl=element(face,'strong','ns-vocab-prompt');renderInlineMd(promptEl,parts.prompt||current.label);const answer=element(face,'div','ns-vocab-answer');renderInlineMd(answer,parts.answer);answer.hidden=true;button(face,'◉ Показать ответ',()=>{answer.hidden=!answer.hidden;},'ns-vocab-reveal');const va=element(v,'div','ns-vocab-actions');button(va,'✓ ЗНАЮ',()=>this.p.processVocab(item,current,true,deckType),'ns-vocab-button ns-vocab-know');button(va,'✕ ОШИБСЯ',()=>this.p.processVocab(item,current,false,deckType),'ns-vocab-button ns-vocab-fail');}};
+    renderDeck(item.rules,'rules',`📘 ТЕОРИЯ · ЗАДАНИЕ ${item.num}`,'Теория закрыта на этот круг. Красиво.','Ещё 10 правил');
+    renderDeck(item.vocab,'vocab',`📖 ОШИБКИ И СЛОВНИК · ЗАДАНИЕ ${item.num}`,'Словник закрыт на этот круг. Красиво.','Ещё 10 слов');
     element(c,'p','ns-footnote','Одна тема за раз. Открой теорию, реши квиз и отметь повторение. Источник остаётся в `Tasks.md`.');
   }
   activity(parent,d) {
@@ -1660,7 +1700,7 @@ class NothingSpace extends Plugin {
   async snapshot() {
     const files=this.app.vault.getMarkdownFiles(),today=dateKey(),start=monday(today),end=shift(start,6);
     const source=files.filter(f=>!f.path.startsWith('Archive/')&&(!f.path.startsWith('System/')||f.path.startsWith('System/Practice/'))&&(
-      f.path.startsWith(DAY)||f.path.startsWith(WEEK)||f.path==='Tasks.md'||f.path===WHEEL_PATH||f.path.startsWith('System/Practice/')||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/')||f.path.startsWith('03_Knowledge/ЕГЭ/Русский/Номера/')||
+      f.path.startsWith(DAY)||f.path.startsWith(WEEK)||f.path==='Tasks.md'||f.path===WHEEL_PATH||f.path.startsWith('System/Practice/')||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/')||f.path.startsWith('03_Knowledge/ЕГЭ/Русский/Номера/')||f.path==='03_Knowledge/ЕГЭ/Русский/00_Словник_Ударения.md'||
       this.app.metadataCache.getFileCache?.(f)?.frontmatter?.type==='mo-practice'||
       this.app.metadataCache.getFileCache?.(f)?.tags?.some(t=>['#focus','#q1'].includes(t.tag))));
     const entries=await Promise.all(source.map(async f=>{
@@ -1699,9 +1739,10 @@ class NothingSpace extends Plugin {
       const num=Number(e.fm.task_num),last=isoDate(e.fm.last_check);
       const canvas=this.app.vault.getFiles().find(f=>f.extension==='canvas'&&f.basename===`Номер ${num}`);
       const quizzes=e.tasks.filter(t=>/https?:\/\//.test(t.text));
-      const vocab=[];for(const base of (VOCAB_MAP[num]||[])){const entry=entries.find(x=>x.file.path===base||x.file.path===`${base}.md`);if(entry)vocab.push(...entry.tasks);}
+      const collect=map=>{const out=[];for(const base of (map[num]||[])){const entry=entries.find(x=>x.file.path===base||x.file.path===`${base}.md`);if(entry)out.push(...entry.tasks);}return sortVocab(out);};
+      const rules=collect(RULES_MAP),vocab=collect(VOCAB_MAP);
       const doc=DOC_MAP[num]?(files.find(x=>x.path===DOC_MAP[num])?.path||null):null;
-      return {num,title:e.file.basename.replace(/^Задание\s*\d+\s*/,'').replace(/\.md$/,''),path:e.file.path,last_check:last,daysAgo:daysSince(last,today),canvas:canvas?.path||null,doc,quizzes,vocab:sortVocab(vocab),quizTotal:quizzes.length,quizOpen:quizzes.filter(t=>!t.done).length};
+      return {num,title:e.fm.title||e.file.basename.replace(/^Задание\s*\d+\s*/,'').replace(/\.md$/,''),path:e.file.path,last_check:last,daysAgo:daysSince(last,today),canvas:canvas?.path||null,doc,quizzes,rules,vocab,quizTotal:quizzes.length,quizOpen:quizzes.filter(t=>!t.done).length};
     }))).sort((a,b)=>(a.last_check===today)-(b.last_check===today)||b.daysAgo-a.daysAgo||a.num-b.num);
     const reviewDoneToday=reviewItems.filter(x=>x.last_check===today).length;
     const scores=entries.filter(e=>e.file.path.startsWith(WEEK)).map(e=>{
@@ -1857,9 +1898,9 @@ class NothingSpace extends Plugin {
   }
   async markReview(item){const f=this.app.vault.getAbstractFileByPath(item.path);if(!(f instanceof TFile))throw new Error('Файл повторения не найден');await this.app.fileManager.processFrontMatter(f,fm=>{fm.last_check=dateKey();});await this.refresh();new Notice(`№${item.num} отмечено как повторённое`);}
   async openQuiz(item,quiz){const url=quiz.text.match(/https?:\/\/[^\s)]+/)?.[0];if(url)window.open(url,'_blank');if(quiz.done)return;const f=this.app.vault.getAbstractFileByPath(item.path);if(!(f instanceof TFile))return;await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=quiz.row;if(rows[i]!==quiz.raw){const found=parseTasks(content,item.path).find(t=>t.text===quiz.text);if(!found)throw new Error('Квиз изменился. Обнови экран.');i=found.row;}rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\])/, '$1x$2');return rows.join('\n');});await this.refresh();}
-  async processVocab(item,task,success){const f=this.app.vault.getAbstractFileByPath(task.path);if(!(f instanceof TFile))throw new Error('Словарь не найден');const today=dateKey();await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=task.row;if(rows[i]!==task.raw){const found=parseTasks(content,task.path).find(t=>t.text===task.text);if(!found)throw new Error('Карточка изменилась. Обнови экран.');i=found.row;}const old=task.text,fails=Number(old.match(/\[fails:: (\d+)\]/)?.[1]||0),base=old.replace(/\[fails:: \d+\]/,'').replace(/ 🗓️\d{4}-\d{2}-\d{2}/,'').trim(),next=`${base} [fails:: ${success?fails:fails+1}] 🗓️${today}`;rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\]\s+).*/,(_,a,b)=>`${a}${success?'x':' '}${b}${next}`);return rows.join('\n');});for(const ui of this.interfaces){const key=`${item.num}:${today}`,s=ui.vocabState?.get(key);if(s)s.index++;}await this.refresh();new Notice(success?'Карточка засчитана':'Отметил ошибку — вернём её позже');}
+  async processVocab(item,task,success,deckType='vocab'){const f=this.app.vault.getAbstractFileByPath(task.path);if(!(f instanceof TFile))throw new Error('Словарь не найден');const today=dateKey();await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=task.row;if(rows[i]!==task.raw){const found=parseTasks(content,task.path).find(t=>t.text===task.text);if(!found)throw new Error('Карточка изменилась. Обнови экран.');i=found.row;}const old=task.text,fails=Number(old.match(/\[fails:: (\d+)\]/)?.[1]||0),base=old.replace(/\[fails:: \d+\]/,'').replace(/ 🗓️\d{4}-\d{2}-\d{2}/,'').trim(),next=`${base} [fails:: ${success?fails:fails+1}] 🗓️${today}`;rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\]\s+).*/,(_,a,b)=>`${a}${success?'x':' '}${b}${next}`);return rows.join('\n');});for(const ui of this.interfaces){const key=`${item.num}:${deckType}:${today}`,s=ui.vocabState?.get(key);if(s)s.index++;}await this.refresh();new Notice(success?'Карточка засчитана':'Отметил ошибку — вернём её позже');}
   randomNote(){const files=this.app.vault.getMarkdownFiles().filter(f=>f.path.startsWith('03_Knowledge/'));if(files.length)return this.open(files[Math.floor(Math.random()*files.length)].path);new Notice('В базе знаний пока нет заметок');}
   paintClock(){if(document.hidden)return;const text=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});for(const ui of this.interfaces)ui.root.querySelectorAll('.ns-clock').forEach(el=>{if(el.textContent!==text)el.textContent=text;});}
 }
 module.exports=NothingSpace;
-module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,isEnglishTask,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,parseWheel,serializeWheel,parseTriggers,serializeTriggers,parseExamNums,parseExams,serializeExams,computeExamMatrix,EXAM_SUBJECTS,SpaceUI,CaptureModal,ExamModal};
+module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,isEnglishTask,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,sortVocab,sampleVocab,parseWheel,serializeWheel,parseTriggers,serializeTriggers,parseExamNums,parseExams,serializeExams,computeExamMatrix,EXAM_SUBJECTS,SpaceUI,CaptureModal,ExamModal};
