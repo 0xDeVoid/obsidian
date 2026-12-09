@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-08",
+  "currentDate": "2026-12-09",
   "activeSubjectId": "rus",
   "isRunning": false,
   "sessionStartEpoch": 0,
@@ -15,7 +15,7 @@
       "name": "Русский язык",
       "color": "#89b4fa",
       "icon": "󰗚",
-      "todayMs": 3172205,
+      "todayMs": 0,
       "goalMinutes": 60
     },
     {
@@ -23,7 +23,7 @@
       "name": "Математика",
       "color": "#e50914",
       "icon": "󰿈",
-      "todayMs": 3988655,
+      "todayMs": 0,
       "goalMinutes": 120
     },
     {
@@ -247,6 +247,13 @@
       "inf": 0,
       "code": 0,
       "gym": 8832000
+    },
+    "2026-12-08": {
+      "rus": 3172205,
+      "math": 3988655,
+      "inf": 0,
+      "code": 0,
+      "gym": 0
     }
   },
   "sessions": [
@@ -916,13 +923,13 @@
       "mode": "stopwatch"
     }
   ],
-  "revision": 131,
+  "revision": 132,
   "lastReminder": "1796648296203-1",
-  "nowMs": 1796732164854,
+  "nowMs": 1796795787541,
   "elapsedMs": 0,
   "liveTotals": {
-    "rus": 3172205,
-    "math": 3988655,
+    "rus": 0,
+    "math": 0,
     "inf": 0,
     "code": 0,
     "gym": 0

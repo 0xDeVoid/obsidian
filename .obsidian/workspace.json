@@ -16,6 +16,20 @@
               "icon": "circle-dot",
               "title": "SPACE"
             }
+          },
+          {
+            "id": "c4180c5cb31e808f",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Dashboard.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Dashboard"
+            }
           }
         ]
       }
@@ -279,15 +293,20 @@
       "obsidian-git:Open Git source control": true
     }
   },
-  "active": "5e790b41e033c40b",
+  "active": "c4180c5cb31e808f",
   "lastOpenFiles": [
-    "02_Log/Days/2026-12-08.md.jf_86poo.tmp",
-    "02_Log/Days/2026-12-08.md.9ym_ut_a.tmp",
-    "02_Log/Days/2026-12-08.md.097d97xr.tmp",
-    "02_Log/Days/2026-12-08.md.ygkvh3nz.tmp",
-    "02_Log/Days/2026-12-08.md.rgae39sz.tmp",
-    "02_Log/Days/2026-12-08.md.bt9lu96k.tmp",
-    "02_Log/Days/2026-12-08.md.iu_pph_z.tmp",
+    "02_Log/Days/2026-12-09.md.gjhy2r4o.tmp",
+    "02_Log/Days/2026-12-09.md.4wwr9pex.tmp",
+    "02_Log/Days/2026-12-09.md.w7e7c6zo.tmp",
+    "02_Log/Days/2026-12-09.md.nurih8wy.tmp",
+    "02_Log/Days/2026-12-09.md.gjnfkzv0.tmp",
+    "02_Log/Days/2026-12-09.md.besrineq.tmp",
+    "02_Log/Days/2026-12-09.md.ruyeyw_y.tmp",
+    "02_Log/Days/2026-12-09.md.fn6vl739.tmp",
+    "02_Log/Days/2026-12-09.md.29c3ydqj.tmp",
+    "02_Log/Days/2026-12-09.md.4c2thb33.tmp",
+    "02_Log/Days/2026-12-09.md.aa2ko8t8.tmp",
+    "02_Log/Days/2026-12-09.md",
     "Dashboard.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 16 (ССП и однородные)/словник.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/!!! Задание 8 (синтаксические нормы)/Правила.md",
@@ -300,10 +319,6 @@
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 15 (Н и НН)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 12 (окончание главголов и суффиксы причастий)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 5 (паронимы)/Словник паронимов.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 22 (средства выразительности)/Задание_22__Теория__cdj98.pdf",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 20 (Сп с разными видами связей)/Задание_20__Теория__cdjo4.pdf",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 19 (СПП)/Задание_19__Теория__cc5fk.pdf",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 18 (вводные слова и обращения)/Задание_18__Теория__bzxpk.pdf",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 7 (формы слова)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 11 (Суффиксы)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 16 (ССП и однородные)/Правила.md",
@@ -318,7 +333,6 @@
     "System/Lyfta Sync.md",
     "02_Log/Days/2026-12-07.md",
     "02_Log/Days/2026-12-06.md",
-    "00_Inbox/2026-12-06 003613 — Поиграть в снежки.md",
     "System/Attachments/Pasted image 20260920171406.png",
     "System/Attachments/Pasted image 20260920171358.png",
     "System/Attachments/Pasted image 20260920171331.png",
