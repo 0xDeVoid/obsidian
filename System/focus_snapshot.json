@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-09",
-  "activeSubjectId": "rus",
+  "currentDate": "2026-12-12",
+  "activeSubjectId": "inf",
   "isRunning": false,
   "sessionStartEpoch": 0,
   "accumulatedMs": 0,
@@ -31,7 +31,7 @@
       "name": "Информатика",
       "color": "#a6e3a1",
       "icon": "󰅩",
-      "todayMs": 0,
+      "todayMs": 4041974,
       "goalMinutes": 60
     },
     {
@@ -251,6 +251,27 @@
     "2026-12-08": {
       "rus": 3172205,
       "math": 3988655,
+      "inf": 0,
+      "code": 0,
+      "gym": 0
+    },
+    "2026-12-09": {
+      "rus": 0,
+      "math": 0,
+      "inf": 0,
+      "code": 0,
+      "gym": 0
+    },
+    "2026-12-10": {
+      "rus": 6800154,
+      "math": 0,
+      "inf": 0,
+      "code": 0,
+      "gym": 8808000
+    },
+    "2026-12-11": {
+      "rus": 13470146,
+      "math": 0,
       "inf": 0,
       "code": 0,
       "gym": 0
@@ -921,16 +942,90 @@
       "endedAt": 1796732164854,
       "durationMs": 3172205,
       "mode": "stopwatch"
+    },
+    {
+      "id": "df66ef645d16445d9534de6219aad325",
+      "date": "2026-12-10",
+      "subject": "rus",
+      "startedAt": 1796881562086,
+      "endedAt": 1796886298560,
+      "durationMs": 4736474,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "66ec0c9cf0414113a0b0ab414c2fa2ff",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Wednesday | weak 1 · 18 654 кг",
+      "externalId": "lyfta-39992815",
+      "date": "2026-12-10",
+      "startedAt": 1796895882000,
+      "endedAt": 1796904690000,
+      "durationMs": 8808000
+    },
+    {
+      "id": "4ed1851f4807493cac3f03d4c28fa496",
+      "date": "2026-12-10",
+      "subject": "rus",
+      "startedAt": 1796911430314,
+      "endedAt": 1796913493994,
+      "durationMs": 2063680,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "36572654b400486086276a5eb75c769a",
+      "date": "2026-12-11",
+      "subject": "rus",
+      "startedAt": 1796974802249,
+      "endedAt": 1796978971928,
+      "durationMs": 4169679,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "7ca60ba0cc864f8ea50ebec5f4d88183",
+      "date": "2026-12-11",
+      "subject": "rus",
+      "startedAt": 1796983710540,
+      "endedAt": 1796986978668,
+      "durationMs": 3268128,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "93d9ce428bc344649a034c15221a8595",
+      "date": "2026-12-11",
+      "subject": "rus",
+      "startedAt": 1796999606515,
+      "endedAt": 1797004861130,
+      "durationMs": 5254615,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "ae4f77ac19194708b503c8e0aebc2e73",
+      "date": "2026-12-11",
+      "subject": "rus",
+      "startedAt": 1797004865386,
+      "endedAt": 1797005643110,
+      "durationMs": 777724,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "107181ab0d904a0bbf3cbe8c06a2f2c8",
+      "date": "2026-12-12",
+      "subject": "inf",
+      "startedAt": 1797066458317,
+      "endedAt": 1797070500291,
+      "durationMs": 4041974,
+      "mode": "stopwatch"
     }
   ],
-  "revision": 132,
-  "lastReminder": "1796648296203-1",
-  "nowMs": 1796795787541,
+  "revision": 154,
+  "lastReminder": "1797066458317-1",
+  "nowMs": 1797070500291,
   "elapsedMs": 0,
   "liveTotals": {
     "rus": 0,
     "math": 0,
-    "inf": 0,
+    "inf": 4041974,
     "code": 0,
     "gym": 0
   }
