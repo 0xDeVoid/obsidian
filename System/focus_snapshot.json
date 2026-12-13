@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-12",
+  "currentDate": "2026-12-13",
   "activeSubjectId": "inf",
   "isRunning": false,
   "sessionStartEpoch": 0,
@@ -31,7 +31,7 @@
       "name": "Информатика",
       "color": "#a6e3a1",
       "icon": "󰅩",
-      "todayMs": 4041974,
+      "todayMs": 0,
       "goalMinutes": 60
     },
     {
@@ -273,6 +273,13 @@
       "rus": 13470146,
       "math": 0,
       "inf": 0,
+      "code": 0,
+      "gym": 0
+    },
+    "2026-12-12": {
+      "rus": 0,
+      "math": 0,
+      "inf": 4041974,
       "code": 0,
       "gym": 0
     }
@@ -1018,14 +1025,14 @@
       "mode": "stopwatch"
     }
   ],
-  "revision": 154,
+  "revision": 155,
   "lastReminder": "1797066458317-1",
-  "nowMs": 1797070500291,
+  "nowMs": 1797150518380,
   "elapsedMs": 0,
   "liveTotals": {
     "rus": 0,
     "math": 0,
-    "inf": 4041974,
+    "inf": 0,
     "code": 0,
     "gym": 0
   }
