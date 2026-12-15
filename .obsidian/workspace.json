@@ -18,7 +18,7 @@
             }
           },
           {
-            "id": "94986c5df5d3f9e5",
+            "id": "000b3f5131c1cb7e",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -110,7 +110,8 @@
               "title": "calendar"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "horizontal",
@@ -294,25 +295,29 @@
       "obsidian-git:Open Git source control": true
     }
   },
-  "active": "94986c5df5d3f9e5",
+  "active": "000b3f5131c1cb7e",
   "lastOpenFiles": [
-    "02_Log/Week/2026-W51.md",
-    "02_Log/Days/2026-12-13.md.nl8wrbbd.tmp",
-    "02_Log/Days/2026-12-13.md.lgmj_a0_.tmp",
-    "02_Log/Days/2026-12-13.md.i0cqi54p.tmp",
+    "02_Log/Days/2026-12-15.md",
+    "02_Log/Days/2026-12-14.md.m0jngoyb.tmp",
+    "02_Log/Days/2026-12-14.md.g12j0dx7.tmp",
+    "System/focus_snapshot.json.no0zegh1.tmp",
+    "System/focus_snapshot.json.us4cuf_r.tmp",
+    "Фокус.md",
     "Dashboard.md",
+    "02_Log/Days/2026-12-14.md.d3ous3a3.tmp",
+    "02_Log/Days/2026-12-14.md.gx25hb95.tmp",
+    "System/focus_snapshot.json.07gh0v2c.tmp",
+    "System/focus_snapshot.json.7gjj6nqi.tmp",
+    "02_Log/Days/2026-12-14.md.9q9e65v0.tmp",
+    "System/focus_snapshot.json.md1r5_dt.tmp",
+    "02_Log/Week/2026-W51.md",
+    "00_Inbox/сюда.md",
+    "02_Log/Days/2026-12-14.md",
     "02_Log/Days/2026-12-13.md",
     "00_Inbox/2026-12-12 222017 — Украсить комнату.md",
-    "System/focus_snapshot.json.yb1vtv18.tmp",
-    "System/focus_snapshot.json.8cn0x88c.tmp",
-    "System/focus_snapshot.json.1wuvq8e0.tmp",
-    "System/focus_snapshot.json.zf9i08py.tmp",
     "00_Inbox/Претензия_Ozon.md",
     "3.shkolkovo.online/my/course/10852/dz/35555.md",
     "02_Log/Week/2026-W50.md",
-    "3.shkolkovo.online/my/course/10852/dz",
-    "3.shkolkovo.online/my/course/10852",
-    "3.shkolkovo.online/my/course",
     "02_Log/Days/2026-12-12.md",
     "00_Inbox/Ошибки пробник 4.md",
     "00_Inbox/страшно.md",
@@ -328,10 +333,6 @@
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 17 (прич и дееприч оборот)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 18 (вводные слова и обращения)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 19 (СПП)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 15 (Н и НН)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 12 (окончание главголов и суффиксы причастий)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 5 (паронимы)/Словник паронимов.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Номер 13.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 12 (окончание главголов и суффиксы причастий)/Номер 12.canvas",
     "System/Attachments/Pasted image 20260920171406.png",
