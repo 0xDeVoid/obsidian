@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-15",
+  "currentDate": "2026-12-16",
   "activeSubjectId": "math",
-  "isRunning": false,
-  "sessionStartEpoch": 0,
+  "isRunning": true,
+  "sessionStartEpoch": 1797407127751,
   "accumulatedMs": 0,
   "mode": "stopwatch",
   "pomoMinutes": 25,
@@ -23,7 +23,7 @@
       "name": "Математика",
       "color": "#e50914",
       "icon": "󰿈",
-      "todayMs": 1187897,
+      "todayMs": 8083796,
       "goalMinutes": 120
     },
     {
@@ -296,6 +296,13 @@
       "inf": 10566745,
       "code": 0,
       "gym": 7763000
+    },
+    "2026-12-15": {
+      "rus": 531687,
+      "math": 1187897,
+      "inf": 0,
+      "code": 0,
+      "gym": 0
     }
   },
   "sessions": [
@@ -1094,15 +1101,43 @@
       "endedAt": 1797312007467,
       "durationMs": 1187897,
       "mode": "stopwatch"
+    },
+    {
+      "id": "48447690848b443eaeab22b715e67db4",
+      "date": "2026-12-15",
+      "subject": "rus",
+      "startedAt": 1797341958796,
+      "endedAt": 1797342490483,
+      "durationMs": 531687,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "aa36ea7f4183493e9e8dacfdcee114dd",
+      "date": "2026-12-16",
+      "subject": "math",
+      "startedAt": 1797394284915,
+      "endedAt": 1797399608711,
+      "durationMs": 5323796,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "80488faa1d954903a9f17895fbc41f14",
+      "mode": "manual",
+      "subject": "math",
+      "note": "",
+      "date": "2026-12-16",
+      "startedAt": null,
+      "endedAt": null,
+      "durationMs": 2760000
     }
   ],
-  "revision": 168,
-  "lastReminder": "1797235222646-1",
-  "nowMs": 1797312007467,
-  "elapsedMs": 0,
+  "revision": 176,
+  "lastReminder": "1797394284915-1",
+  "nowMs": 1797408743597,
+  "elapsedMs": 1615846,
   "liveTotals": {
     "rus": 0,
-    "math": 1187897,
+    "math": 9699642,
     "inf": 0,
     "code": 0,
     "gym": 0

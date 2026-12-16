@@ -16,23 +16,8 @@
               "icon": "circle-dot",
               "title": "SPACE"
             }
-          },
-          {
-            "id": "000b3f5131c1cb7e",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "02_Log/Week/2026-W51.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "2026-W51"
-            }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -295,31 +280,35 @@
       "obsidian-git:Open Git source control": true
     }
   },
-  "active": "000b3f5131c1cb7e",
+  "active": "5e790b41e033c40b",
   "lastOpenFiles": [
+    "System/focus_snapshot.json._8mrusto.tmp",
+    "02_Log/Days/2026-12-16.md.rva1xufp.tmp",
+    "02_Log/Days/2026-12-16.md.2ds8m8_m.tmp",
+    "System/focus_snapshot.json.jng_55r7.tmp",
+    "System/focus_snapshot.json.pc4c5_6k.tmp",
+    "System/focus_snapshot.json.izzjryu5.tmp",
+    "02_Log/Days/2026-12-16.md",
+    "00_Inbox/Якорь курса (2026-12-15).md",
+    "00_Inbox/Претензия_Ozon.md",
+    "02_Log/Days/2026-12-15.md.1kdpr1v0.tmp",
+    "02_Log/Days/2026-12-15.md.vlm77293.tmp",
+    "02_Log/Days/2026-12-15.md.3pzs6evp.tmp",
+    "System/focus_snapshot.json.cxs10mbn.tmp",
+    "03_Knowledge/ЕГЭ/Русский/Журнал ошибок и правил (Школково).md",
+    "00_Inbox/Ошибки пробник 4.md",
+    "02_Log/Week/2026-W51.md",
     "02_Log/Days/2026-12-15.md",
     "02_Log/Days/2026-12-14.md.m0jngoyb.tmp",
-    "02_Log/Days/2026-12-14.md.g12j0dx7.tmp",
-    "System/focus_snapshot.json.no0zegh1.tmp",
-    "System/focus_snapshot.json.us4cuf_r.tmp",
     "Фокус.md",
     "Dashboard.md",
-    "02_Log/Days/2026-12-14.md.d3ous3a3.tmp",
-    "02_Log/Days/2026-12-14.md.gx25hb95.tmp",
-    "System/focus_snapshot.json.07gh0v2c.tmp",
-    "System/focus_snapshot.json.7gjj6nqi.tmp",
-    "02_Log/Days/2026-12-14.md.9q9e65v0.tmp",
-    "System/focus_snapshot.json.md1r5_dt.tmp",
-    "02_Log/Week/2026-W51.md",
     "00_Inbox/сюда.md",
     "02_Log/Days/2026-12-14.md",
     "02_Log/Days/2026-12-13.md",
     "00_Inbox/2026-12-12 222017 — Украсить комнату.md",
-    "00_Inbox/Претензия_Ozon.md",
     "3.shkolkovo.online/my/course/10852/dz/35555.md",
     "02_Log/Week/2026-W50.md",
     "02_Log/Days/2026-12-12.md",
-    "00_Inbox/Ошибки пробник 4.md",
     "00_Inbox/страшно.md",
     "00_Inbox/2026-12-06 003613 — Поиграть в снежки.md",
     "02_Log/Days/2026-12-11.md",
@@ -329,10 +318,6 @@
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 16 (ССП и однородные)/словник.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/!!! Задание 8 (синтаксические нормы)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 22 (средства выразительности)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 20 (Сп с разными видами связей)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 17 (прич и дееприч оборот)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 18 (вводные слова и обращения)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Номер 13.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 12 (окончание главголов и суффиксы причастий)/Номер 12.canvas",
     "System/Attachments/Pasted image 20260920171406.png",
