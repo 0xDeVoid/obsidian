@@ -16,8 +16,23 @@
               "icon": "circle-dot",
               "title": "SPACE"
             }
+          },
+          {
+            "id": "9f1b07b46c340844",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "02_Log/Week/2026-W51.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "2026-W51"
+            }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -280,26 +295,31 @@
       "obsidian-git:Open Git source control": true
     }
   },
-  "active": "5e790b41e033c40b",
+  "active": "9f1b07b46c340844",
   "lastOpenFiles": [
-    "System/focus_snapshot.json._8mrusto.tmp",
-    "02_Log/Days/2026-12-16.md.rva1xufp.tmp",
-    "02_Log/Days/2026-12-16.md.2ds8m8_m.tmp",
-    "System/focus_snapshot.json.jng_55r7.tmp",
-    "System/focus_snapshot.json.pc4c5_6k.tmp",
-    "System/focus_snapshot.json.izzjryu5.tmp",
+    "02_Log/Days/2026-12-17.md",
+    "System/Nothing Space/Lyfta Sync.md",
+    "System/Nothing Space/Фокус.md",
+    "Archive/Legacy/[SYS_INIT].md",
+    "Archive/Legacy/Tasks.md",
+    "Archive/Legacy",
+    "System/Body/Measurements.md",
+    "System/Body",
+    "System/Nothing Space/backups/styles.css.1.3.1.bak",
+    "System/Nothing Space/backups/main.js.1.3.1.bak",
+    "System/Nothing Space/backups",
+    "02_Log/Days/2026-12-16.md.zvjr6zj3.tmp",
+    "02_Log/Days/2026-12-16.md.4b_cgf91.tmp",
+    "02_Log/Days/2026-12-16.md.oxs5vkzg.tmp",
+    "02_Log/Days/2026-12-16.md.w3rntiq2.tmp",
+    "02_Log/Days/2026-12-16.md.ob_2w2jw.tmp",
     "02_Log/Days/2026-12-16.md",
     "00_Inbox/Якорь курса (2026-12-15).md",
     "00_Inbox/Претензия_Ozon.md",
-    "02_Log/Days/2026-12-15.md.1kdpr1v0.tmp",
-    "02_Log/Days/2026-12-15.md.vlm77293.tmp",
-    "02_Log/Days/2026-12-15.md.3pzs6evp.tmp",
-    "System/focus_snapshot.json.cxs10mbn.tmp",
     "03_Knowledge/ЕГЭ/Русский/Журнал ошибок и правил (Школково).md",
     "00_Inbox/Ошибки пробник 4.md",
     "02_Log/Week/2026-W51.md",
     "02_Log/Days/2026-12-15.md",
-    "02_Log/Days/2026-12-14.md.m0jngoyb.tmp",
     "Фокус.md",
     "Dashboard.md",
     "00_Inbox/сюда.md",
@@ -313,11 +333,6 @@
     "00_Inbox/2026-12-06 003613 — Поиграть в снежки.md",
     "02_Log/Days/2026-12-11.md",
     "00_Inbox/2026-12-10 192948 — хуй.md",
-    "02_Log/Days/2026-12-10.md",
-    "02_Log/Days/2026-12-09.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 16 (ССП и однородные)/словник.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/!!! Задание 8 (синтаксические нормы)/Правила.md",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 22 (средства выразительности)/Правила.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Номер 13.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 12 (окончание главголов и суффиксы причастий)/Номер 12.canvas",
     "System/Attachments/Pasted image 20260920171406.png",

@@ -4,7 +4,14 @@
   "newFileFolderPath": "00_Inbox",
   "alwaysUpdateLinks": true,
   "readableLineLength": true,
-  "openBehavior": "file:",
+  "openBehavior": "file:Dashboard.md",
   "spellcheck": false,
-  "attachmentFolderPath": "System/Investments/PDF/ Audio/ Other"
+  "attachmentFolderPath": "System/Attachments",
+  "userIgnoreFilters": [
+    "Archive/",
+    "System/Attachments/",
+    "System/Nothing Space/backups/",
+    "System/Backups/",
+    ".sync-conflict-"
+  ]
 }

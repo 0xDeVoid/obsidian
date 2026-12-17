@@ -1,6 +1,6 @@
 {
   "collapse-filter": false,
-  "search": "-path:Archive -path:System/Backups",
+  "search": "-path:Archive -path:System/Attachments -path:\"System/Nothing Space/backups\" -path:System/Backups",
   "showTags": false,
   "showAttachments": false,
   "hideUnresolved": true,

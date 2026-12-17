@@ -76,7 +76,11 @@ body {
 .nav-folder-title {color:#b8bac4;font-weight:550;margin-top:5px;}
 .nav-file-title.is-active {box-shadow:inset 2px 0 0 #e50914;}
 .nav-file-title-content,.nav-folder-title-content {font-family:var(--font-interface);letter-spacing:0;text-transform:none;}
-.nav-folder-title[data-path='System'],.nav-folder-title[data-path='Archive'] {opacity:.65;}
+.nav-folder-title[data-path='System'] {opacity:.68;}
+.nav-folder-title[data-path='Archive'] {opacity:.45;}
+.nav-folder:has(> .nav-folder-title[data-path='System/Nothing Space/backups']),
+.nav-folder:has(> .nav-folder-title[data-path='Archive/Legacy']) {opacity:.45;}
+.nav-folder:has(> .nav-folder-title[data-path='System/Nothing Space/backups']) {display:none;}
 .nav-file-title[data-path='Dashboard.md'] {color:#ee969c;}
 .view-header {height:40px;border-bottom:1px solid #26282e;background:var(--background-primary);}
 .view-header-title {font-size:11px;color:var(--text-muted);}

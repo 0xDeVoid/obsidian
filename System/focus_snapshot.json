@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-16",
+  "currentDate": "2026-12-17",
   "activeSubjectId": "math",
-  "isRunning": true,
-  "sessionStartEpoch": 1797407127751,
+  "isRunning": false,
+  "sessionStartEpoch": 0,
   "accumulatedMs": 0,
   "mode": "stopwatch",
   "pomoMinutes": 25,
@@ -23,7 +23,7 @@
       "name": "Математика",
       "color": "#e50914",
       "icon": "󰿈",
-      "todayMs": 8083796,
+      "todayMs": 2122722,
       "goalMinutes": 120
     },
     {
@@ -303,6 +303,13 @@
       "inf": 0,
       "code": 0,
       "gym": 0
+    },
+    "2026-12-16": {
+      "rus": 0,
+      "math": 13535734,
+      "inf": 0,
+      "code": 0,
+      "gym": 7205000
     }
   },
   "sessions": [
@@ -1129,15 +1136,62 @@
       "startedAt": null,
       "endedAt": null,
       "durationMs": 2760000
+    },
+    {
+      "id": "2555682aea3b4013bd7a9e1e40f59d90",
+      "date": "2026-12-16",
+      "subject": "math",
+      "startedAt": 1797407127751,
+      "endedAt": 1797408920695,
+      "durationMs": 1792944,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "23f35d5746584480a096884cdb6b07b3",
+      "date": "2026-12-16",
+      "subject": "math",
+      "startedAt": 1797410601394,
+      "endedAt": 1797412205638,
+      "durationMs": 1604244,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "b7a13640628e42dca0902983c3262511",
+      "date": "2026-12-16",
+      "subject": "math",
+      "startedAt": 1797415574627,
+      "endedAt": 1797417629377,
+      "durationMs": 2054750,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "9983aae8ece7448b87d0d1681e66849d",
+      "mode": "lyfta",
+      "subject": "gym",
+      "note": "Lyfta · Wednesday | weak 2 · 16 178 кг",
+      "externalId": "lyfta-40698193",
+      "date": "2026-12-16",
+      "startedAt": 1797422021000,
+      "endedAt": 1797429226000,
+      "durationMs": 7205000
+    },
+    {
+      "id": "a0d7d2a1055d4d978a7fed6a4e3a3e1a",
+      "date": "2026-12-17",
+      "subject": "math",
+      "startedAt": 1797487295094,
+      "endedAt": 1797489417816,
+      "durationMs": 2122722,
+      "mode": "stopwatch"
     }
   ],
-  "revision": 176,
+  "revision": 185,
   "lastReminder": "1797394284915-1",
-  "nowMs": 1797408743597,
-  "elapsedMs": 1615846,
+  "nowMs": 1797489417816,
+  "elapsedMs": 0,
   "liveTotals": {
     "rus": 0,
-    "math": 9699642,
+    "math": 2122722,
     "inf": 0,
     "code": 0,
     "gym": 0

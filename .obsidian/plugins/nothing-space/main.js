@@ -14,6 +14,44 @@ const TRIGGERS_PATH = 'System/Practice/Триггеры прокрастинац
 const MO_TRIGGERS = ['Скучная', 'Бесплодность усилий', 'Сложная', 'Неструктурированная', 'Нет ценности', 'Нет награды внутри'];
 const EXAMS_PATH = 'System/Practice/Пробники.md';
 const ANCHOR_PATH = 'System/Practice/Якорь.md';
+const BODY_PATH = 'System/Body/Measurements.md';
+const FOCUS_SNAPSHOT_PATH = 'System/focus_snapshot.json';
+
+function parseNum(v, fallback = 0) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
+  const m = String(v ?? '').replace(',', '.').match(/-?\d+(?:\.\d+)?/);
+  if (!m) return fallback;
+  const n = Number(m[0]);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function parseBodyMeasurements(content) {
+  const rows = [];
+  for (const raw of String(content || '').split('\n')) {
+    const line = raw.trim();
+    if (!line.startsWith('|')) continue;
+    const cells = line.slice(1, line.endsWith('|') ? -1 : undefined).split('|').map(s => s.trim());
+    if (cells.length < 8 || !/^\d{4}-\d{2}-\d{2}$/.test(cells[0])) continue;
+    const num = i => { const v = parseFloat(String(cells[i] || '').replace(',', '.')); return Number.isFinite(v) ? v : 0; };
+    rows.push({ date: cells[0], weight: num(1), back: num(2), chest: num(3), waist: num(4), arm: num(5), thigh: num(6), calf: num(7) });
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function serializeBodyMeasurements(rows, today) {
+  const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
+  const f = v => (Number.isFinite(v) && v > 0 ? String(Math.round(v * 10) / 10) : '0');
+  const lines = sorted.map(r => `| ${r.date} | ${f(r.weight)} | ${f(r.back)} | ${f(r.chest)} | ${f(r.waist)} | ${f(r.arm)} | ${f(r.thigh)} | ${f(r.calf)} |`);
+  return `---\ncssclasses: [space-note]\ntype: body-measurements\nupdated: ${today}\n---\n# Замеры тела\n\n[[Dashboard|← SPACE]] · [[Фокус|Фокус]]\n\n| Дата | Вес | Спина | Грудь | Талия | Рука | Бедро | Голень |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n${lines.join('\n')}\n`;
+}
+
+function parseEveningCheckout(content) {
+  const pick = key => {
+    const m = String(content || '').match(new RegExp(`\\*\\*${key}:\\*\\*\\s*(.*)`));
+    return m ? m[1].trim() : '';
+  };
+  return { result: pick('Главный результат'), blocker: pick('Что мешало'), nextStep: pick('Первый шаг завтра') };
+}
 const EXAM_SUBJECTS = [
   { id: 'math', name: 'Математика', short: 'Матан', count: 19, maxPrimary: 32 },
   { id: 'rus', name: 'Русский', short: 'Русский', count: 27, maxPrimary: 50 },
@@ -389,13 +427,19 @@ function button(parent,label,fn,cls='ns-button',glyph) {
 }
 function report(err) { console.error('[Nothing Space]',err);new Notice(`SPACE: ${err.message||err}`); }
 function label(parent,left,right) { const el=element(parent,'div','ns-label');element(el,'span','',left);if(right)element(el,'span','ns-muted',right);return el; }
+function dayRemText() {
+  const d = new Date(), mins = d.getHours() * 60 + d.getMinutes();
+  const left = Math.max(0, 23 * 60 - mins);
+  const pct = Math.min(100, Math.max(0, Math.round(((mins - 7 * 60) / (16 * 60)) * 100)));
+  return left > 0 ? `DAY ${pct}% · ${Math.floor(left / 60)}H ${left % 60}M TO 23:00` : 'REST TIME · 23:00+';
+}
 function card(parent,cls='') { return element(parent,'section',`ns-card ${cls}`); }
 function input(parent,placeholder,cls='ns-input') { const el=element(parent,'input',cls);el.type='text';el.placeholder=placeholder;el.setAttribute('aria-label',placeholder);return el; }
 function linkButton(parent,text,path,plugin,cls='ns-text-link') { return button(parent,text,()=>plugin.open(path),cls,'arrow-up-right'); }
 
 class NoteFinder extends FuzzySuggestModal {
   constructor(plugin) { super(plugin.app);this.plugin=plugin;this.setPlaceholder('Найти заметку, конспект или canvas…'); }
-  getItems() { return this.app.vault.getFiles().filter(f=>['md','canvas','base'].includes(f.extension)&&!f.path.startsWith('System/Backups/')&&!f.path.startsWith('Archive/')); }
+  getItems() { return this.app.vault.getFiles().filter(f=>['md','canvas','base'].includes(f.extension)&&!f.path.startsWith('System/Backups/')&&!f.path.startsWith('System/Nothing Space/backups/')&&!f.path.startsWith('Archive/')); }
   getItemText(f) { return `${f.basename}   ·   ${f.parent?.path||''}`; }
   onChooseItem(f,e) { this.plugin.open(f.path,!!(e?.ctrlKey||e?.metaKey)); }
 }
@@ -627,7 +671,7 @@ class InlineSpace extends MarkdownRenderChild {
 
 class SpaceUI {
   constructor(root,plugin,type) {
-    this.root=root;this.p=plugin;this.type=type;this.tab='overview';this.taskFilter='today';this.generation=0;this.libraryQuery='';this.libraryMode='catalog';this.libraryFolder='';this.activeReviewNum=null;this.vocabState=new Map();this.examSubject='math';this.examFilterNum=null;this.examBugFilter='active';
+    this.root=root;this.p=plugin;this.type=type;this.tab='overview';this.dashMode='auto';this.bodyCompareDate=null;this.bodyPose='front';this.bodyGhost=true;this.taskFilter='today';this.generation=0;this.libraryQuery='';this.libraryMode='catalog';this.libraryFolder='';this.activeReviewNum=null;this.vocabState=new Map();this.examSubject='math';this.examFilterNum=null;this.examBugFilter='active';
     this.onFocusOut=()=>{
       window.clearTimeout(this.blurTimer);
       this.blurTimer=window.setTimeout(()=>{if(this.pendingRefresh&&!this.destroyed)this.refresh({background:true}).catch(report);},0);
@@ -650,14 +694,16 @@ class SpaceUI {
     else if(this.tab==='practice')visible=pick(['wheelPath','wheelSectors','practiceNotes']);
     else if(this.tab==='exams')visible=pick(['examsData']);
     else if(this.tab==='library')visible=pick(['library']);
+    else if(this.tab==='body')visible={bodyRows:d.bodyRows,cmp:this.bodyCompareDate,pose:this.bodyPose,ghost:this.bodyGhost};
     else if(this.tab==='week')visible=pick(['today','weekTasks','weekEge','weekWork','weekEnglish','scores']);
-    else visible={...pick(['today','todayFM','todayTasks','weekTasks','reviewItems','reviewDoneToday','allActiveBugs','activity','activeDays','anchor']),recent:d.recent.slice(0,3),hour:new Date().getHours()};
-    return JSON.stringify([this.type,this.tab,this.taskFilter,this.libraryQuery,this.libraryMode,this.libraryFolder,this.activeReviewNum,this.examSubject,this.examFilterNum,this.examBugFilter,[...this.vocabState],visible],(_,v)=>v instanceof TFile?{path:v.path,mtime:v.stat.mtime,size:v.stat.size}:v);
+    else visible={...pick(['today','todayFM','todayTasks','weekTasks','reviewItems','reviewDoneToday','allActiveBugs','activity','activeDays','anchor','inboxCount','focusRunning','eveningCheckout','bodyRows','recentGym','prevSameGym','weekGym','activeSubjectName']),mode:this.dashMode,recent:d.recent.slice(0,3),hour:new Date().getHours()};
+    return JSON.stringify([this.type,this.tab,this.dashMode,this.bodyCompareDate,this.bodyPose,this.bodyGhost,this.taskFilter,this.libraryQuery,this.libraryMode,this.libraryFolder,this.activeReviewNum,this.examSubject,this.examFilterNum,this.examBugFilter,[...this.vocabState],visible],(_,v)=>v instanceof TFile?{path:v.path,mtime:v.stat.mtime,size:v.stat.size}:v);
   }
-  async refresh({background=false,data=null}={}) {
+  async refresh({background=false,data=null,reuse=false}={}) {
     if(this.destroyed)return;
     const generation=++this.generation;
-    data ||= await this.p.snapshot();if(this.destroyed||generation!==this.generation)return;
+    data ||= (reuse && this.p.lastSnapshot) ? this.p.lastSnapshot : await this.p.snapshot();
+    if(this.destroyed||generation!==this.generation)return;
     if(this.lastRenderKey===this.renderKey(data)){this.pendingRefresh=false;return;}
     const focus=this.root.contains(document.activeElement)?document.activeElement:null;
     if(background&&focus?.matches('input:not([type="checkbox"]):not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')){this.pendingRefresh=true;return;}
@@ -681,7 +727,7 @@ class SpaceUI {
     root.classList.add('ns-app');root.classList.toggle('ns-sidebar',this.type!==HOME);
     root.classList.toggle('ns-enter',!sameRoute);
     root.replaceChildren(...staging.childNodes);
-    if(!sameRoute)this.enterTimer=window.setTimeout(()=>root.classList.remove('ns-enter'),750);
+    if(!sameRoute)this.enterTimer=window.setTimeout(()=>root.classList.remove('ns-enter'),620);
     root.querySelectorAll('details').forEach((el,i)=>{if(details[i]!==undefined)el.open=details[i];});
     if(sameRoute&&revealed&&prompt===root.querySelector('.ns-vocab-prompt')?.textContent){const answer=root.querySelector('.ns-vocab-answer');if(answer)answer.hidden=false;}
     if(draft){const task=this.root.querySelector('[data-ns-field="task"]');if(task)task.value=draft;}
@@ -689,43 +735,204 @@ class SpaceUI {
     for(const [el,top,left] of scroll){el.scrollTop=top;el.scrollLeft=left;}
     this.pendingRefresh=false;this.renderedRoute=route;this.lastRenderKey=this.renderKey(data);this.p.paintClock();
   }
-  go(tab) {this.tab=tab;return this.refresh();}
+  go(tab) {this.tab=tab;return this.refresh({reuse:true});}
+  setMode(mode) {this.dashMode=mode;return this.refresh({reuse:true});}
+  resolveMode(d) {
+    if (this.dashMode !== 'auto') return { mode: this.dashMode, autoLabel: null };
+    const now = new Date(), hr = now.getHours(), min = now.getMinutes(), dow = (now.getDay() + 6) % 7;
+    if (d.focusRunning) {
+      const sub = d.activeSubjectName ? d.activeSubjectName.toUpperCase() : 'ТАЙМЕР LIVE';
+      return { mode: 'study', autoLabel: `УЧЁБА · ${sub}` };
+    }
+    const checkoutDone = Boolean(d.eveningCheckout?.result && d.eveningCheckout?.nextStep);
+    if (hr >= 21 || (hr === 20 && min >= 30 && !checkoutDone)) return { mode: 'evening', autoLabel: 'ВЕЧЕР · ЧЕКАУТ' };
+    const todayGym = (d.recentGym || []).find(x => x.date === d.today);
+    const gymWeight = todayGym?.weight || parseNum(d.todayFM?.gym_weight);
+    if ((gymWeight > 0 && hr < 21) || ([1, 3, 5].includes(dow) && hr >= 16 && hr < 21)) {
+      return { mode: 'gym', autoLabel: gymWeight > 0 ? `ЗАЛ · ${Math.round(gymWeight).toLocaleString('ru-RU')} КГ` : 'ЗАЛ · ОКНО ТРЕНИРОВКИ' };
+    }
+    return { mode: 'study', autoLabel: 'УЧЁБА · 300 Б.' };
+  }
   dashboard(d) {
     const shell=element(this.root,'div','ns-shell');
     const mast=element(shell,'header','ns-masthead');
     const brand=element(mast,'div','ns-brand');element(brand,'i','ns-led');element(brand,'span','','NOTHING / SPACE');
+    const glyph=element(brand,'div',`ns-glyph ${d.focusRunning?'is-running':''}`);glyph.setAttribute('aria-hidden','true');glyph.title=d.focusRunning?'Таймер фокуса активен':'Nothing Space Glyph';for(let i=0;i<5;i++)element(glyph,'i',`ns-glyph-bar b-${i}`);
     const controls=element(mast,'div','ns-mast-controls');
     button(controls,'Найти заметку',()=>new NoteFinder(this.p).open(),'ns-search','search');
     button(controls,'Захватить',()=>new CaptureModal(this.p).open(),'ns-button ns-primary','plus');
     const tabs=element(shell,'nav','ns-main-tabs');tabs.setAttribute('aria-label','Разделы SPACE');
-    [['overview','Обзор','01'],['week','Неделя','02'],['library','Библиотека','03'],['focus','Фокус','04'],['practice','Практика','05'],['exams','Пробники','06']].forEach(([tab,title,n])=>{
+    [['overview','Обзор','01'],['week','Неделя','02'],['library','Библиотека','03'],['focus','Фокус','04'],['practice','Практика','05'],['exams','Пробники','06'],['body','Тело','07']].forEach(([tab,title,n])=>{
       const b=button(tabs,title,()=>this.go(tab),`ns-main-tab ${this.tab===tab?'is-active':''}`);element(b,'small','',n);b.setAttribute('aria-current',this.tab===tab?'page':'false');
     });
     const stamp=element(tabs,'span','ns-date-stamp',new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'}));
-    if(this.tab==='overview')this.overview(shell,d);else if(this.tab==='week')this.week(shell,d);else if(this.tab==='focus')this.focus(shell,d);else if(this.tab==='practice')this.practice(shell,d);else if(this.tab==='exams')this.exams(shell,d);else this.library(shell,d);
+    if(this.tab==='overview')this.overview(shell,d);else if(this.tab==='week')this.week(shell,d);else if(this.tab==='focus')this.focus(shell,d);else if(this.tab==='practice')this.practice(shell,d);else if(this.tab==='exams')this.exams(shell,d);else if(this.tab==='body')this.body(shell,d);else this.library(shell,d);
     const footer=element(shell,'footer','ns-footer');element(footer,'span','','LESS NOISE. MORE MEANING.');
     button(footer,'Как это работает ↗',()=>this.p.open('System/Nothing Space/Начни здесь.md'),'ns-footer-link');
     element(footer,'span','','0xDeVoid / LOCAL EDITION');
   }
   overview(shell,d) {
+    const { mode: activeMode, autoLabel } = this.resolveMode(d);
+    const modeBar = element(shell, 'div', 'ns-mode-bar');
+    const modeBtns = element(modeBar, 'div', 'ns-segment ns-mode-seg');
+    [['auto','00 · Авто'],['study','01 · Учёба'],['gym','02 · Зал'],['evening','03 · Вечер']].forEach(([m, lbl]) => {
+      button(modeBtns, lbl, () => this.setMode(m), `ns-segment-button ns-mode-btn ${this.dashMode === m ? 'is-active' : ''}`);
+    });
+    const modeStatus = element(modeBar, 'div', 'ns-mode-status');
+    element(modeStatus, 'i', 'ns-live-dot');
+    element(modeStatus, 'span', '', autoLabel ? `АВТО → ${autoLabel}` : `РУЧНОЙ · ${activeMode === 'study' ? 'УЧЁБА' : activeMode === 'gym' ? 'ЗАЛ' : 'ВЕЧЕР'}`);
+
     const hero=element(shell,'div','ns-hero-grid');
     const welcome=card(hero,'ns-hero');
-    label(welcome,'YOUR MIND, AT EASE.','VOL. 01 / PERSONAL OS');
-    element(welcome,'h1','ns-hero-title','MAKE\nSPACE.');
+    const hLab=label(welcome,'YOUR MIND, AT EASE.',dayRemText());
+    hLab.lastElementChild?.classList.add('ns-day-rem');
+    const heroH1=element(welcome,'h1','ns-hero-title','MAKE\nSPACE.');
+    heroH1.title='Нажми на заголовок для смены девиза';
+    const phrases = activeMode === 'gym'
+      ? ['MAKE\nSPACE.', 'IRON\nFORM.', 'HEAVY\nDUTY.', 'PURE\nDRIVE.']
+      : activeMode === 'evening'
+      ? ['MAKE\nSPACE.', 'CLEAR\nMIND.', 'REST\nDEEP.', 'ZERO\nNOISE.']
+      : ['MAKE\nSPACE.', 'NEXT\nHOLD.', 'ZERO\nNOISE.', '300\nPTS.'];
+    let pIdx = 0, heroTimer = 0, heroAnim = false;
+    const prevClean = this.focusCleanup;
+    const dotGlyphs = ['░', '▒', '·', '+'];
+    const runTypeCycle = () => {
+      if (this.destroyed || !heroH1.isConnected || heroAnim) return;
+      heroAnim = true;
+      window.clearTimeout(heroTimer);
+      const curText = heroH1.textContent || '';
+      const nextText = phrases[(++pIdx) % phrases.length];
+      let len = curText.length;
+      const eraseStep = () => {
+        if (this.destroyed || !heroH1.isConnected) { heroAnim = false; return; }
+        if (len > 0) {
+          len--;
+          heroH1.textContent = curText.slice(0, len);
+          heroTimer = window.setTimeout(eraseStep, 22);
+        } else {
+          let tLen = 0;
+          const typeStep = () => {
+            if (this.destroyed || !heroH1.isConnected) { heroAnim = false; return; }
+            if (tLen < nextText.length) {
+              const ch = nextText[tLen];
+              tLen++;
+              if (ch !== '\n' && ch !== ' ') {
+                heroH1.textContent = nextText.slice(0, tLen - 1) + dotGlyphs[tLen % dotGlyphs.length];
+                heroTimer = window.setTimeout(() => {
+                  if (this.destroyed || !heroH1.isConnected) { heroAnim = false; return; }
+                  heroH1.textContent = nextText.slice(0, tLen);
+                  heroTimer = window.setTimeout(typeStep, 26);
+                }, 22);
+              } else {
+                heroH1.textContent = nextText.slice(0, tLen);
+                heroTimer = window.setTimeout(typeStep, 20);
+              }
+            } else {
+              heroAnim = false;
+              heroTimer = window.setTimeout(runTypeCycle, 6800);
+            }
+          };
+          heroTimer = window.setTimeout(typeStep, 120);
+        }
+      };
+      eraseStep();
+    };
+    heroTimer = window.setTimeout(runTypeCycle, 5500);
+    // Cached cursor spotlight + orbit parallax + interactive radar ping
+    let rafId = 0, cachedCards = null;
+    const canHover = window.matchMedia?.('(hover: hover)')?.matches !== false;
+    const onMove = ev => {
+      if (rafId || !canHover) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const rect = shell.getBoundingClientRect();
+        const nx = ((ev.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+        const ny = ((ev.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+        orbit.style.setProperty('--ox', `${(nx * -12).toFixed(1)}px`);
+        orbit.style.setProperty('--oy', `${(ny * -9).toFixed(1)}px`);
+        cachedCards ||= [...shell.querySelectorAll('.ns-card:not(.ns-today)')];
+        for (const el of cachedCards) {
+          const r = el.getBoundingClientRect();
+          el.style.setProperty('--mx', `${(ev.clientX - r.left).toFixed(0)}px`);
+          el.style.setProperty('--my', `${(ev.clientY - r.top).toFixed(0)}px`);
+        }
+      });
+    };
+    const onHeroClick = ev => {
+      if (ev.target.closest('button,a,input,select')) return;
+      const ping = element(orbit, 'i', 'ns-orbit-ping');
+      window.setTimeout(() => ping.remove(), 900);
+      if (ev.target.closest('.ns-hero-title, .ns-orbit') || ev.detail >= 2) runTypeCycle();
+    };
+    if (canHover) shell.addEventListener('mousemove', onMove, { passive: true });
+    welcome.addEventListener('click', onHeroClick);
+    this.focusCleanup = () => {
+      prevClean?.();
+      window.clearTimeout(heroTimer);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (canHover) shell.removeEventListener('mousemove', onMove);
+      welcome.removeEventListener('click', onHeroClick);
+    };
     const lower=element(welcome,'div','ns-hero-bottom');
     element(lower,'p','',`${new Date().getHours()<12?'Доброе утро':new Date().getHours()<18?'Добрый день':'Добрый вечер'}, Влад.\nВыбери главное. Остальное подождёт.`);
     button(lower,'Открыть день',()=>this.p.openDay(),'ns-button ns-hero-button','arrow-up-right');
-    const orbit=element(welcome,'div','ns-orbit');orbit.setAttribute('aria-hidden','true');for(let i=0;i<4;i++)element(orbit,'i',`ns-orbit-ring ring-${i}`);element(orbit,'b','ns-orbit-dot');
-    const today=card(hero,'ns-today');label(today,'TODAY / В ФОКУСЕ',DAYS[(fromKey(d.today).getDay()+6)%7].toUpperCase());
+    const orbit=element(welcome,'div','ns-orbit');orbit.setAttribute('aria-hidden','true');
+    element(orbit,'i','ns-orbit-ticks');
+    for(let i=0;i<4;i++){
+      const ring=element(orbit,'div',`ns-orbit-ring ring-${i}`);
+      element(ring,'b',`ns-orbit-dot dot-${i}`);
+    }
+    element(orbit,'i','ns-orbit-sub');
+
+    const todayGym=(d.recentGym||[]).find(x=>x.date===d.today);
+    const today=card(hero,'ns-today');label(today, d.focusRunning ? 'FOCUS TIMER · LIVE' : 'TODAY / В ФОКУСЕ', DAYS[(fromKey(d.today).getDay()+6)%7].toUpperCase());
     const done=d.todayTasks.filter(t=>t.done).length, total=d.todayTasks.length;
     const number=element(today,'div','ns-today-number');element(number,'strong','',pad(done));element(number,'span','',`/ ${pad(total)}`);
     element(today,'p','ns-today-caption',total?(done===total?'Всё намеченное сделано.':'закрыто задач на сегодня'):'Начни с одной задачи.');
     const track=element(today,'div','ns-progress');element(track,'i','').style.width=`${total?100*done/total:0}%`;
     const preview=d.todayTasks.find(t=>!t.done);
     element(today,'div','ns-next-label','СЛЕДУЮЩИЙ ШАГ');element(today,'div','ns-next-task',preview?preview.label:'Добавь то, что действительно важно.');
-    const stats=element(today,'div','ns-today-stats');element(stats,'span','',`${fmt(d.todayFM.ege_time)} ч · учёба`);element(stats,'span','',`${fmt(d.todayFM.work_time)} ч · код`);
+    const stats=element(today,'div','ns-today-stats');
+    element(stats,'span','',`${fmt(parseNum(d.todayFM.ege_time))} ч · учёба`);
+    element(stats,'span','',`${fmt(parseNum(d.todayFM.work_time))} ч · код`);
+    if(todayGym?.weight>0)element(stats,'span','',`${(todayGym.weight/1000).toFixed(1)} т · зал`);
+
+    if (d.inboxCount >= 3 && activeMode !== 'evening') {
+      const trig = element(shell, 'div', 'ns-smart-trigger');
+      const tl = element(trig, 'div', 'ns-smart-trigger-left');
+      element(tl, 'i', 'ns-live-dot');
+      element(tl, 'span', '', `INBOX · ${d.inboxCount} неразобранных заметок ждут в 00_Inbox`);
+      button(trig, 'Разобрать ↗', () => { this.libraryMode='inbox'; this.libraryFolder='00_Inbox/'; return this.go('library'); }, 'ns-text-link');
+    }
+
     this.anchorStrip(shell,d);
-    const grid=element(shell,'div','ns-work-grid');this.tasks(grid,d);this.review(grid,d);
+
+    // Same cohesive page, blocks reorder dynamically by active context
+    if (activeMode === 'gym') {
+      const gymGrid = element(shell, 'div', 'ns-work-grid');
+      this.gymCard(gymGrid, d);
+      this.bodyMiniCard(gymGrid, d);
+      const studyGrid = element(shell, 'div', 'ns-work-grid');
+      this.tasks(studyGrid, d);
+      this.review(studyGrid, d);
+    } else if (activeMode === 'evening') {
+      const evGrid = element(shell, 'div', 'ns-work-grid');
+      this.eveningCard(evGrid, d);
+      this.inboxCard(evGrid, d);
+      const studyGrid = element(shell, 'div', 'ns-work-grid');
+      this.tasks(studyGrid, d);
+      this.review(studyGrid, d);
+    } else {
+      const studyGrid = element(shell, 'div', 'ns-work-grid');
+      this.tasks(studyGrid, d);
+      this.review(studyGrid, d);
+      if (Number(d.todayFM?.gym_weight) > 0 || (d.recentGym || []).length) {
+        const ctxGrid = element(shell, 'div', 'ns-work-grid');
+        this.gymCard(ctxGrid, d);
+        this.bodyMiniCard(ctxGrid, d);
+      }
+    }
+
     const bottom=element(shell,'div','ns-bottom-grid');this.activity(bottom,d);this.launchpad(bottom,d);
     const recent=card(shell,'ns-recent');const h=label(recent,'CONTINUE / ПРОДОЛЖИТЬ');button(h,'Вся библиотека',()=>this.go('library'),'ns-text-link','arrow-up-right');
     const list=element(recent,'div','ns-recent-grid');
@@ -733,6 +940,498 @@ class SpaceUI {
       const b=button(list,f.basename,()=>this.p.open(f.path),'ns-recent-item','file-text');element(b,'small','',f.parent?.path.replace('03_Knowledge/','')||'Заметки');
     });
     if(!d.recent.length)element(list,'p','ns-muted','Здесь появятся твои последние конспекты.');
+  }
+  gymCard(parent, d) {
+    const c = card(parent, 'ns-tasks ns-gym-focus');
+    const head = label(c, 'ЗАЛ И ТОННАЖ · LYFTA', d.weekGym?.count ? `${d.weekGym.count} ТРЕН. НА НЕДЕЛЕ` : undefined);
+    button(head, 'Фокус ↗', () => this.go('focus'), 'ns-text-link');
+    const w = parseNum(d.todayFM?.gym_weight);
+    const cns = String(d.todayFM?.cns_status || 'ok').toUpperCase();
+    const recent = d.recentGym || [];
+    const last = recent.length ? recent[recent.length - 1] : null;
+    const prev = (d.prevSameGym && last && d.prevSameGym.forDate === last.date)
+      ? d.prevSameGym
+      : (recent.length > 1 ? recent[recent.length - 2] : null);
+    const lastW = (w > 0 && last?.date === d.today) ? last.weight : (w > 0 ? w : (last?.weight || 0));
+    const diff = (last && prev) ? (lastW - prev.weight) : 0;
+    const pctDiff = (last && prev && prev.weight > 0) ? Math.round((diff / prev.weight) * 1000) / 10 : 0;
+    const fmtDur = ms => { if (!ms) return ''; const m = Math.round(ms / 60000); return `${Math.floor(m / 60)}ч ${pad(m % 60)}м`; };
+    const fmtKg = kg => Math.round(kg).toLocaleString('ru-RU');
+
+    const row = element(c, 'div', 'ns-gym-metrics');
+    const m1 = element(row, 'div', 'ns-gym-metric');
+    element(m1, 'strong', '', lastW > 0 ? `${fmtKg(lastW)} кг` : '—');
+    const durTxt = last?.durationMs ? ` · ${fmtDur(last.durationMs)}` : '';
+    const subTxt = last?.date === d.today
+      ? `Сегодня${last.title ? ' · ' + last.title : ''}${durTxt}`
+      : last
+      ? `${last.date.slice(5).split('-').reverse().join('.')}${last.title ? ' · ' + last.title : ''}${durTxt}`
+      : 'Нет записей';
+    element(m1, 'span', '', subTxt);
+
+    const m2 = element(row, 'div', 'ns-gym-metric');
+    const dStr = prev ? `${diff >= 0 ? '+' : ''}${fmtKg(diff)} кг` : `ЦНС ${cns}`;
+    const dValEl = element(m2, 'strong', prev ? (diff >= 0 ? 'is-pos' : 'is-neg') : '', dStr);
+    if (prev && pctDiff !== 0) element(dValEl, 'small', 'ns-gym-pct', `${pctDiff > 0 ? '+' : ''}${pctDiff}%`);
+    const prevDateRu = prev ? prev.date.slice(5).split('-').reverse().join('.') : '';
+    const cmpTag = prev ? (prev.matchType === 'prev' ? `к ${prevDateRu}` : `к ${prevDateRu} (2 нед.)`) : 'Нет базы';
+    const wkPart = d.weekGym?.tonnage ? ` · Нед: ${fmtKg(d.weekGym.tonnage)}` : '';
+    element(m2, 'span', '', `${cmpTag}${wkPart} · ЦНС ${cns}`);
+    if (prev) m2.title = `База сравнения: ${prev.date}${prev.title ? ' · ' + prev.title : ''} (${fmtKg(prev.weight)} кг)`;
+
+    if (recent.length) {
+      const bars = element(c, 'div', 'ns-gym-bars');
+      const maxW = Math.max(...recent.map(x => x.weight), 1);
+      recent.forEach((x, idx) => {
+        const isLast = idx === recent.length - 1;
+        const isCmp = Boolean(prev && x.date === prev.date);
+        const col = element(bars, 'button', `ns-gym-bar-col ${isLast ? 'is-last' : ''}${isCmp ? ' is-compare' : ''}`);
+        col.type = 'button';
+        col.title = `${x.date}${x.title ? ' · ' + x.title : ''}: ${fmtKg(x.weight)} кг${x.durationMs ? ' (' + fmtDur(x.durationMs) + ')' : ''}`;
+        col.addEventListener('click', () => this.p.openDay(x.date));
+        element(col, 'span', 'ns-gym-bar-val', `${(x.weight / 1000).toFixed(1)}т`);
+        const barWrap = element(col, 'div', 'ns-gym-bar-wrap');
+        const fill = element(barWrap, 'i', 'ns-gym-bar-fill');
+        fill.style.height = `${Math.max(16, Math.round((x.weight / maxW) * 100))}%`;
+        element(col, 'small', '', x.date.slice(5).split('-').reverse().join('.'));
+      });
+    } else {
+      element(c, 'p', 'ns-muted', 'После синхронизации Lyfta здесь появятся объёмы последних 6 тренировок.');
+    }
+  }
+  bodyMiniCard(parent, d) {
+    const c = card(parent, 'ns-review ns-body-mini');
+    const head = label(c, 'ТЕЛО И ПРОПОРЦИИ');
+    button(head, '07 Тело ↗', () => this.go('body'), 'ns-text-link');
+    const rows = d.bodyRows || [];
+    const cur = rows.length ? rows[rows.length - 1] : null;
+    const prev = rows.length > 1 ? rows[rows.length - 2] : null;
+    const flex = element(c, 'div', 'ns-body-mini-flex');
+    const stageBtn = element(flex, 'button', 'ns-body-mini-stage');
+    stageBtn.type = 'button';
+    stageBtn.title = 'Открыть анатомический атлас 07 Тело';
+    stageBtn.addEventListener('click', () => this.go('body'));
+    const imgSrc = this.p.app.vault.adapter.getResourcePath(`${this.p.manifest.dir}/body_front.png`);
+    const thumb = element(stageBtn, 'img', 'ns-body-mini-thumb');
+    thumb.src = imgSrc; thumb.alt = 'Body';
+    const right = element(flex, 'div', 'ns-body-mini-right');
+    if (!cur) {
+      element(right, 'p', 'ns-muted', 'Замеров ещё нет. Запиши стартовые параметры на вкладке «07 Тело».');
+      button(right, 'Внести замер', () => this.go('body'), 'ns-button ns-primary', 'plus');
+      return;
+    }
+    const vIdx = cur.waist > 0 ? (Math.round((cur.back / cur.waist) * 100) / 100).toFixed(2) : '—';
+    const fmtD = (a, b, unit) => {
+      if (!prev) return '';
+      const diff = Math.round((a - b) * 10) / 10;
+      return diff === 0 ? '±0' : (diff > 0 ? `+${diff}${unit}` : `${diff}${unit}`);
+    };
+    const list = element(right, 'div', 'ns-body-mini-list');
+    [['Вес', cur.weight, prev?.weight, ' кг'], ['Спина', cur.back, prev?.back, ' см'], ['Грудь', cur.chest, prev?.chest, ' см'], ['Рука', cur.arm, prev?.arm, ' см'], ['Талия', cur.waist, prev?.waist, ' см']].forEach(([n, v, pv, u]) => {
+      const r = element(list, 'div', 'ns-body-mini-row');
+      element(r, 'span', '', n);
+      element(r, 'strong', '', `${v}${u}`);
+      if (prev) {
+        const diff = Math.round((v - pv) * 10) / 10;
+        const cls = diff === 0 ? '' : (n === 'Талия' ? (diff < 0 ? 'is-pos' : 'is-neg') : (diff > 0 ? 'is-pos' : 'is-neg'));
+        element(r, 'small', cls, fmtD(v, pv, ''));
+      }
+    });
+    const foot = element(right, 'div', 'ns-body-mini-foot');
+    element(foot, 'span', 'ns-muted', `Замер: ${cur.date}`);
+    element(foot, 'span', 'ns-body-vindex', `V-IDX ${vIdx}`);
+  }
+  eveningCard(parent, d) {
+    const chk = d.eveningCheckout || { result: '', blocker: '', nextStep: '' };
+    const filled = [chk.result, chk.blocker, chk.nextStep].filter(v => String(v || '').trim()).length;
+    const c = card(parent, 'ns-tasks ns-evening-card');
+    const head = label(c, '01 / ВЕЧЕРНИЙ ЧЕКАУТ · 30 СЕК', `${filled}/3 ЗАПОЛНЕНО`);
+    button(head, 'Дневник ↗', () => this.p.openDay(), 'ns-text-link');
+    const form = element(c, 'div', 'ns-evening-form');
+    const mk = (lbl, val, ph, key) => {
+      const g = element(form, 'label', 'ns-evening-field');
+      element(g, 'span', '', lbl);
+      const inp = element(g, 'input', 'ns-input');
+      inp.type = 'text'; inp.value = val; inp.placeholder = ph; inp.dataset.nsField = key;
+      return inp;
+    };
+    const rInp = mk('Главный результат дня', chk.result, 'Что реально сдвинулось сегодня?', 'ev-result');
+    const bInp = mk('Что мешало / триггер', chk.blocker, 'Если был затуп или отвлечение...', 'ev-blocker');
+    const nInp = mk('Первый шаг на завтра', chk.nextStep, 'Конкретное действие утром без раскачки', 'ev-next');
+    const evFoot = element(form, 'div', 'ns-evening-foot');
+    element(evFoot, 'span', 'ns-muted', `Сегодня: ${fmt(parseNum(d.todayFM?.ege_time))} ч учёбы · ${fmt(parseNum(d.todayFM?.work_time))} ч код`);
+    button(evFoot, filled === 3 ? 'Обновить чекаут' : 'Сохранить в дневник', () => this.p.saveEveningCheckout({ result: rInp.value, blocker: bInp.value, nextStep: nInp.value }), 'ns-button ns-primary', 'check');
+  }
+  inboxCard(parent, d) {
+    const c = card(parent, 'ns-review ns-inbox-card');
+    const head = label(c, '02 / ВХОДЯЩИЕ (00_Inbox)', `${d.inboxCount} ШТ.`);
+    button(head, 'Всё входящее ↗', () => { this.libraryMode = 'inbox'; this.libraryFolder = '00_Inbox/'; return this.go('library'); }, 'ns-text-link');
+    const items = (d.library || []).filter(f => f.path.startsWith('00_Inbox/')).slice(0, 5);
+    if (!items.length) {
+      element(c, 'p', 'ns-muted', 'Входящие пусты. Голова разгружена.');
+      return;
+    }
+    const list = element(c, 'div', 'ns-inbox-mini');
+    items.forEach(f => {
+      const b = button(list, f.basename.replace(/^\d{4}-\d{2}-\d{2}\s+\d{6}\s+—\s+/, ''), () => this.p.open(f.path), 'ns-recent-item', 'inbox');
+      element(b, 'small', '', new Date(f.stat.mtime).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }));
+    });
+  }
+  body(shell, d) {
+    const rows = d.bodyRows || [];
+    const cur = rows.length ? { ...rows[rows.length - 1] } : { date: d.today, weight: 72, back: 116, chest: 100, waist: 76, arm: 36, thigh: 55, calf: 37 };
+    const cmpIdx = this.bodyCompareDate ? rows.findIndex(r => r.date === this.bodyCompareDate) : 0;
+    const prev = rows.length > 1 ? rows[Math.max(0, cmpIdx >= 0 && cmpIdx < rows.length - 1 ? cmpIdx : 0)] : null;
+    const isBack = this.bodyPose === 'back';
+
+    const grid = element(shell, 'div', 'ns-body-grid');
+
+    // Left: Anatomical muscle figure (front / back) with radial local muscle hypertrophy + ghost compare
+    const visCard = card(grid, 'ns-body-vis');
+    label(visCard, 'BODY / АНАТОМИЧЕСКИЙ АТЛАС', rows.length ? `ЗАМЕР: ${cur.date}` : 'БАЗОВАЯ МОДЕЛЬ');
+    const visControls = element(visCard, 'div', 'ns-body-vis-bar');
+    const posePills = element(visControls, 'div', 'ns-segment');
+    [['front', 'Анфас'], ['back', 'Спина']].forEach(([p, lbl]) => {
+      button(posePills, lbl, () => { this.bodyPose = p; return this.refresh({ reuse: true }); }, `ns-segment-button ${this.bodyPose === p ? 'is-active' : ''}`);
+    });
+    const rightCtrl = element(visControls, 'div', 'ns-body-vis-right');
+    if (prev) {
+      button(rightCtrl, this.bodyGhost ? 'Призрак: вкл' : 'Призрак: выкл', () => { this.bodyGhost = !this.bodyGhost; return this.refresh({ reuse: true }); }, `ns-segment-button ns-body-ghost-btn ${this.bodyGhost ? 'is-active' : ''}`);
+      const sel = element(rightCtrl, 'select', 'ns-body-compare-sel');
+      rows.slice(0, -1).forEach(r => {
+        const opt = element(sel, 'option', '', `Было: ${r.date}`);
+        opt.value = r.date;
+        if (r.date === prev.date) opt.selected = true;
+      });
+      sel.addEventListener('change', () => { this.bodyCompareDate = sel.value; this.refresh({ reuse: true }); });
+    }
+
+    const svgWrap = element(visCard, 'div', 'ns-body-svg-wrap');
+    const stage = element(svgWrap, 'div', 'ns-body-stage');
+    const canvas = element(stage, 'canvas', 'ns-body-canvas');
+    canvas.width = 600; canvas.height = 800;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 600 800');
+    svg.setAttribute('class', 'ns-body-svg-overlay');
+
+    const imgUrl = this.p.app.vault.adapter.getResourcePath(`${this.p.manifest.dir}/body_${this.bodyPose}.png`);
+    let activeZone = null;
+
+    const guideDefs = () => {
+      const base = [
+        { key: 'back', y: 196, px: isBack ? 218 : 210, py: 196, label: 'СПИНА', unit: 'см', side: 'L' },
+        { key: 'chest', y: 232, px: 334, py: 232, label: 'ГРУДЬ', unit: 'см', side: 'R', hideBack: true },
+        { key: 'arm', y: 274, px: isBack ? 198 : 190, py: 274, label: 'РУКА', unit: 'см', side: 'L' },
+        { key: 'waist', y: 336, px: 342, py: 336, label: 'ТАЛИЯ', unit: 'см', side: 'R' },
+        { key: 'thigh', y: 488, px: isBack ? 258 : 254, py: 488, label: 'БЕДРО', unit: 'см', side: 'L' },
+        { key: 'calf', y: 626, px: 344, py: 626, label: 'ГОЛЕНЬ', unit: 'см', side: 'R' },
+      ];
+      return base.filter(g => !(isBack && g.hideBack));
+    };
+
+    const drawGuides = (m, hiKey = activeZone) => {
+      svg.replaceChildren();
+      const mkSvg = (tag, attrs, txt) => {
+        const el = document.createElementNS(svgNS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        if (txt !== undefined) el.textContent = txt;
+        svg.appendChild(el);
+        return el;
+      };
+      guideDefs().forEach(g => {
+        const val = m[g.key] ?? 0;
+        const pVal = prev ? prev[g.key] : undefined;
+        const dVal = (prev && pVal !== undefined) ? Math.round((val - pVal) * 10) / 10 : 0;
+        const isHi = hiKey === g.key || hiKey === 'weight';
+        const isDim = Boolean(hiKey && !isHi);
+        const clsState = isHi ? 'is-active' : isDim ? 'is-dim' : '';
+        const tx = g.side === 'L' ? 24 : 576;
+        const anchor = g.side === 'L' ? 'start' : 'end';
+        const lx1 = g.side === 'L' ? 24 : g.px + 8;
+        const lx2 = g.side === 'L' ? g.px - 8 : 576;
+
+        mkSvg('line', { x1: lx1, y1: g.y, x2: lx2, y2: g.y, class: `ns-body-guide ${clsState}` });
+        if (isHi) mkSvg('circle', { cx: g.px, cy: g.py, r: 9, class: 'ns-body-halo' });
+        mkSvg('circle', { cx: g.px, cy: g.py, r: isHi ? 4.2 : 2.8, class: `ns-body-pin ${dVal > 0 || isHi ? 'is-hot' : ''} ${clsState}` });
+        const dTxt = prev && dVal !== 0 ? ` ${dVal > 0 ? '+' : ''}${dVal}` : '';
+        mkSvg('text', { x: tx, y: g.y - 6, 'text-anchor': anchor, class: `ns-body-guide-txt ${clsState}` }, `${g.label} ${val}${dTxt}`);
+      });
+    };
+
+    // Smooth hyperbolic tangent saturation prevents mesh foldover while keeping extreme values clearly distinct
+    const sat = (val, base, range, maxAmp) => Math.tanh(((val || base) - base) / range) * maxAmp;
+
+    const renderDeformed = (ctx, img, m, alpha = 1) => {
+      const kBack = sat(m.back, 114, 24, 0.44);
+      const kChest = sat(m.chest, 98, 18, 0.38);
+      const kWaist = sat(m.waist, 76, 15, 0.36);
+      const kArm = sat(m.arm, 35, 9, 0.48);
+      const kThigh = sat(m.thigh, 55, 11, 0.42);
+      const kCalf = sat(m.calf, 36, 7, 0.40);
+      const kWeight = sat(m.weight, 72, 22, 0.10);
+
+      const armShift = kBack * 16; // Push arm slightly outward as delts/lats widen so biceps stay clean
+      const warps = isBack ? [
+        // Traps & upper back thickness
+        { cx: 266, cy: 174, rx: 38, ry: 34, bx: kBack * 0.24, by: kBack * 0.14, tx: -kBack * 6, ty: -kBack * 4 },
+        { cx: 334, cy: 174, rx: 38, ry: 34, bx: kBack * 0.24, by: kBack * 0.14, tx: kBack * 6, ty: -kBack * 4 },
+        // Rear & lateral delts
+        { cx: 214, cy: 196, rx: 40, ry: 38, bx: kBack * 0.32 + kWeight * 0.25, by: kBack * 0.22, tx: -kBack * 14, ty: -kBack * 4 },
+        { cx: 386, cy: 196, rx: 40, ry: 38, bx: kBack * 0.32 + kWeight * 0.25, by: kBack * 0.22, tx: kBack * 14, ty: -kBack * 4 },
+        // Lats (V-taper)
+        { cx: 248, cy: 254, rx: 46, ry: 56, bx: kBack * 0.36 + kChest * 0.16, by: kBack * 0.08, tx: -kBack * 16, ty: 0 },
+        { cx: 352, cy: 254, rx: 46, ry: 56, bx: kBack * 0.36 + kChest * 0.16, by: kBack * 0.08, tx: kBack * 16, ty: 0 },
+        // Waist / lower back
+        { cx: 300, cy: 336, rx: 64, ry: 48, bx: kWaist * 0.42 + kWeight * 0.35, by: 0, tx: 0, ty: 0 },
+        // Triceps / upper arms
+        { cx: 198, cy: 268, rx: 28, ry: 46, bx: kArm * 0.42 + kWeight * 0.3, by: kArm * 0.08, tx: -armShift - kArm * 4, ty: 0 },
+        { cx: 402, cy: 268, rx: 28, ry: 46, bx: kArm * 0.42 + kWeight * 0.3, by: kArm * 0.08, tx: armShift + kArm * 4, ty: 0 },
+        // Forearms
+        { cx: 180, cy: 348, rx: 26, ry: 44, bx: kArm * 0.26, by: 0, tx: -armShift * 0.85, ty: 0 },
+        { cx: 420, cy: 348, rx: 26, ry: 44, bx: kArm * 0.26, by: 0, tx: armShift * 0.85, ty: 0 },
+        // Hamstrings / glutes / thighs
+        { cx: 258, cy: 488, rx: 38, ry: 76, bx: kThigh * 0.40 + kWeight * 0.35, by: 0, tx: -kThigh * 5, ty: 0 },
+        { cx: 342, cy: 488, rx: 38, ry: 76, bx: kThigh * 0.40 + kWeight * 0.35, by: 0, tx: kThigh * 5, ty: 0 },
+        // Calves
+        { cx: 258, cy: 626, rx: 30, ry: 58, bx: kCalf * 0.38 + kWeight * 0.2, by: 0, tx: -kCalf * 3, ty: 0 },
+        { cx: 342, cy: 626, rx: 30, ry: 58, bx: kCalf * 0.38 + kWeight * 0.2, by: 0, tx: kCalf * 3, ty: 0 },
+      ] : [
+        // Front / lateral delts
+        { cx: 208, cy: 196, rx: 42, ry: 38, bx: kBack * 0.34 + kWeight * 0.25, by: kBack * 0.24, tx: -kBack * 15, ty: -kBack * 4 },
+        { cx: 392, cy: 196, rx: 42, ry: 38, bx: kBack * 0.34 + kWeight * 0.25, by: kBack * 0.24, tx: kBack * 15, ty: -kBack * 4 },
+        // Lats flare visible from front
+        { cx: 244, cy: 266, rx: 40, ry: 48, bx: kBack * 0.30, by: 0, tx: -kBack * 14, ty: 0 },
+        { cx: 356, cy: 266, rx: 40, ry: 48, bx: kBack * 0.30, by: 0, tx: kBack * 14, ty: 0 },
+        // Pecs (chest)
+        { cx: 266, cy: 232, rx: 42, ry: 34, bx: kChest * 0.34 + kWeight * 0.25, by: kChest * 0.28, tx: -kChest * 6, ty: kChest * 4 },
+        { cx: 334, cy: 232, rx: 42, ry: 34, bx: kChest * 0.34 + kWeight * 0.25, by: kChest * 0.28, tx: kChest * 6, ty: kChest * 4 },
+        // Waist & obliques
+        { cx: 300, cy: 336, rx: 66, ry: 48, bx: kWaist * 0.42 + kWeight * 0.35, by: 0, tx: 0, ty: 0 },
+        // Biceps
+        { cx: 190, cy: 274, rx: 28, ry: 46, bx: kArm * 0.42 + kWeight * 0.3, by: kArm * 0.08, tx: -armShift - kArm * 5, ty: 0 },
+        { cx: 410, cy: 274, rx: 28, ry: 46, bx: kArm * 0.42 + kWeight * 0.3, by: kArm * 0.08, tx: armShift + kArm * 5, ty: 0 },
+        // Forearms
+        { cx: 170, cy: 352, rx: 26, ry: 44, bx: kArm * 0.26, by: 0, tx: -armShift * 0.85, ty: 0 },
+        { cx: 430, cy: 352, rx: 26, ry: 44, bx: kArm * 0.26, by: 0, tx: armShift * 0.85, ty: 0 },
+        // Quads / thighs
+        { cx: 254, cy: 488, rx: 38, ry: 78, bx: kThigh * 0.40 + kWeight * 0.35, by: 0, tx: -kThigh * 5, ty: 0 },
+        { cx: 346, cy: 488, rx: 38, ry: 78, bx: kThigh * 0.40 + kWeight * 0.35, by: 0, tx: kThigh * 5, ty: 0 },
+        // Calves
+        { cx: 254, cy: 626, rx: 30, ry: 58, bx: kCalf * 0.38 + kWeight * 0.2, by: 0, tx: -kCalf * 3, ty: 0 },
+        { cx: 346, cy: 626, rx: 30, ry: 58, bx: kCalf * 0.38 + kWeight * 0.2, by: 0, tx: kCalf * 3, ty: 0 },
+      ];
+
+      const cols = 30, rowsN = 40;
+      const dx = 600 / cols, dy = 800 / rowsN;
+      const pts = [];
+      for (let r = 0; r <= rowsN; r++) {
+        const row = [];
+        for (let c = 0; c <= cols; c++) {
+          const x = c * dx, y = r * dy;
+          let ox = x, oy = y;
+          for (const w of warps) {
+            const nx = (x - w.cx) / w.rx, ny = (y - w.cy) / w.ry;
+            const d2 = nx * nx + ny * ny;
+            if (d2 < 1.0) {
+              const falloff = Math.pow(1.0 - d2, 1.5);
+              ox += (w.tx + nx * w.rx * w.bx) * falloff;
+              oy += (w.ty + ny * w.ry * w.by) * falloff;
+            }
+          }
+          row.push([x, y, ox, oy]);
+        }
+        pts.push(row);
+      }
+
+      const drawTri = (x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2);
+        ctx.closePath();
+        ctx.clip();
+        const denom = (u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1));
+        if (Math.abs(denom) > 1e-4) {
+          const a = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / denom;
+          const b = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / denom;
+          const c = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / denom;
+          const dT = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / denom;
+          const e = (x0 * (u1 * v2 - u2 * v1) + x1 * (u2 * v0 - u0 * v2) + x2 * (u0 * v1 - u1 * v0)) / denom;
+          const f = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / denom;
+          ctx.transform(a, b, c, dT, e, f);
+          const sx = Math.max(0, Math.floor(Math.min(u0, u1, u2) - 2));
+          const sy = Math.max(0, Math.floor(Math.min(v0, v1, v2) - 2));
+          const ex = Math.min(600, Math.ceil(Math.max(u0, u1, u2) + 2));
+          const ey = Math.min(800, Math.ceil(Math.max(v0, v1, v2) + 2));
+          if (ex > sx && ey > sy) ctx.drawImage(img, sx, sy, ex - sx, ey - sy, sx, sy, ex - sx, ey - sy);
+        }
+        ctx.restore();
+      };
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let r = 0; r < rowsN; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p00 = pts[r][c], p10 = pts[r][c + 1], p01 = pts[r + 1][c], p11 = pts[r + 1][c + 1];
+          drawTri(p00[2], p00[3], p10[2], p10[3], p11[2], p11[3], p00[0], p00[1], p10[0], p10[1], p11[0], p11[1]);
+          drawTri(p00[2], p00[3], p11[2], p11[3], p01[2], p01[3], p00[0], p00[1], p11[0], p11[1], p01[0], p01[1]);
+        }
+      }
+      ctx.restore();
+    };
+
+    const warpMuscleMesh = (img, m) => {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 600, 800);
+      if (prev && this.bodyGhost) renderDeformed(ctx, img, prev, 0.22);
+      renderDeformed(ctx, img, m, 1);
+    };
+
+    const imgObj = new window.Image();
+    let loadedImg = null, warpRaf = 0;
+    imgObj.onload = () => { loadedImg = imgObj; warpMuscleMesh(imgObj, liveState); };
+    imgObj.src = imgUrl;
+    drawGuides(cur);
+    stage.appendChild(svg);
+
+    const legend = element(visCard, 'div', 'ns-body-legend');
+    const legCur = element(legend, 'span', 'ns-leg-cur', `● ВЕС: ${cur.weight} КГ · РУКА: ${cur.arm} СМ`);
+    if (prev) element(legend, 'span', 'ns-leg-prev', `${this.bodyGhost ? 'ПРИЗРАК ' : ''}← ${prev.date}`);
+
+    // Right: Proportions Telemetry + Delta + Weekly input form + Trend Sparkline
+    const ctrlCard = card(grid, 'ns-body-ctrl');
+    const cHead = label(ctrlCard, '01 / ЕЖЕНЕДЕЛЬНЫЕ ЗАМЕРЫ');
+    button(cHead, 'Открыть таблицу ↗', () => this.p.open(BODY_PATH), 'ns-text-link');
+
+    const indexRow = element(ctrlCard, 'div', 'ns-body-indexes');
+    const idxV = element(indexRow, 'div', 'ns-body-idx');
+    const vValEl = element(idxV, 'strong', '');
+    element(idxV, 'span', '', 'V-индекс (Спина/Талия)');
+    const idxSum = element(indexRow, 'div', 'ns-body-idx');
+    const sumValEl = element(idxSum, 'strong', '');
+    element(idxSum, 'span', '', 'Сумма верха (Пл+Гр+Р)');
+    const idxW = element(indexRow, 'div', 'ns-body-idx');
+    const wValEl = element(idxW, 'strong', '');
+    element(idxW, 'span', '', 'Масса тела');
+
+    const updateSummary = m => {
+      const vNow = m.waist > 0 ? Math.round((m.back / m.waist) * 100) / 100 : 0;
+      const vPrev = (prev && prev.waist > 0) ? Math.round((prev.back / prev.waist) * 100) / 100 : null;
+      const vD = vPrev !== null ? Math.round((vNow - vPrev) * 100) / 100 : null;
+      vValEl.replaceChildren();
+      vValEl.append(document.createTextNode(vNow ? vNow.toFixed(2) : '—'));
+      if (vD !== null && vD !== 0) element(vValEl, 'small', vD > 0 ? 'is-pos' : 'is-neg', `${vD > 0 ? '+' : ''}${vD.toFixed(2)}`);
+
+      const sNow = Math.round(((m.back || 0) + (m.chest || 0) + (m.arm || 0)) * 10) / 10;
+      const sPrev = prev ? Math.round(((prev.back || 0) + (prev.chest || 0) + (prev.arm || 0)) * 10) / 10 : null;
+      const sD = sPrev !== null ? Math.round((sNow - sPrev) * 10) / 10 : null;
+      sumValEl.replaceChildren();
+      sumValEl.append(document.createTextNode(`${sNow} см`));
+      if (sD !== null && sD !== 0) element(sumValEl, 'small', sD > 0 ? 'is-pos' : 'is-neg', `${sD > 0 ? '+' : ''}${sD}`);
+
+      const wD = prev ? Math.round(((m.weight || 0) - prev.weight) * 10) / 10 : null;
+      wValEl.replaceChildren();
+      wValEl.append(document.createTextNode(`${m.weight || 0} кг`));
+      if (wD !== null && wD !== 0) element(wValEl, 'small', wD > 0 ? 'is-pos' : 'is-neg', `${wD > 0 ? '+' : ''}${wD}`);
+
+      legCur.textContent = `● ВЕС: ${m.weight} КГ · РУКА: ${m.arm} СМ`;
+    };
+    updateSummary(cur);
+
+    const metrics = [
+      ['weight', 'Вес', 'кг', cur.weight, prev?.weight],
+      ['back', 'Плечи / Спина', 'см', cur.back, prev?.back],
+      ['chest', 'Грудь', 'см', cur.chest, prev?.chest],
+      ['waist', 'Талия', 'см', cur.waist, prev?.waist],
+      ['arm', 'Рука (бицепс)', 'см', cur.arm, prev?.arm],
+      ['thigh', 'Бедро', 'см', cur.thigh, prev?.thigh],
+      ['calf', 'Голень', 'см', cur.calf, prev?.calf],
+    ];
+
+    const liveState = { ...cur };
+    const form = element(ctrlCard, 'div', 'ns-body-form');
+    const inputs = {};
+    const deltaEls = {};
+    metrics.forEach(([key, title, unit, val, pv]) => {
+      const row = element(form, 'div', 'ns-body-row');
+      const left = element(row, 'div', 'ns-body-row-lbl');
+      element(left, 'span', '', title);
+      if (prev && pv !== undefined) {
+        const diff = Math.round((val - pv) * 10) / 10;
+        const posUp = key !== 'waist';
+        const cls = diff === 0 ? '' : ((diff > 0) === posUp ? 'is-up' : 'is-down');
+        deltaEls[key] = element(left, 'small', `ns-body-delta ${cls}`, diff === 0 ? '±0' : `${diff > 0 ? '+' : ''}${diff} ${unit}`);
+      }
+      const box = element(row, 'div', 'ns-body-inp-wrap');
+      const inp = element(box, 'input', 'ns-input ns-body-inp');
+      inp.type = 'number'; inp.step = '0.1'; inp.value = String(val); inp.dataset.nsField = `body-${key}`;
+      const setZone = z => { activeZone = z; drawGuides(liveState, z); };
+      row.addEventListener('mouseenter', () => setZone(key));
+      row.addEventListener('mouseleave', () => { if (document.activeElement !== inp) setZone(null); });
+      inp.addEventListener('focus', () => setZone(key));
+      inp.addEventListener('blur', () => setZone(null));
+      inp.addEventListener('input', () => {
+        for (const [k2, i2] of Object.entries(inputs)) {
+          const v2 = parseFloat(String(i2.value).replace(',', '.'));
+          if (Number.isFinite(v2)) liveState[k2] = v2;
+        }
+        if (prev && deltaEls[key] && pv !== undefined) {
+          const d2 = Math.round((liveState[key] - pv) * 10) / 10;
+          const posUp = key !== 'waist';
+          deltaEls[key].className = `ns-body-delta ${d2 === 0 ? '' : ((d2 > 0) === posUp ? 'is-up' : 'is-down')}`;
+          deltaEls[key].textContent = d2 === 0 ? '±0' : `${d2 > 0 ? '+' : ''}${d2} ${unit}`;
+        }
+        updateSummary(liveState);
+        drawGuides(liveState, activeZone);
+        if (loadedImg && !warpRaf) {
+          warpRaf = window.requestAnimationFrame(() => { warpRaf = 0; warpMuscleMesh(loadedImg, liveState); });
+        }
+      });
+      element(box, 'span', 'ns-body-unit', unit);
+      inputs[key] = inp;
+    });
+
+    const acts = element(ctrlCard, 'div', 'ns-body-actions');
+    if (rows.length >= 2) {
+      const pts = rows.slice(-8), w = 360, h = 58, px = 8, py = 8;
+      const ws = pts.map(p => p.weight), minW = Math.min(...ws) - 1, maxW = Math.max(...ws) + 1;
+      const trendWrap = element(acts, 'div', 'ns-body-trend');
+      const tSvg = document.createElementNS(svgNS, 'svg');
+      tSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      tSvg.setAttribute('class', 'ns-body-trend-svg');
+      const gx = i => pts.length === 1 ? w / 2 : px + i * (w - px * 2) / (pts.length - 1);
+      const gy = v => h - py - ((v - minW) / Math.max(0.5, maxW - minW)) * (h - py * 2);
+      const ptsStr = pts.map((p, i) => `${gx(i)},${gy(p.weight)}`).join(' ');
+      const lineLen = Math.ceil(pts.reduce((acc, p, idx) => idx ? acc + Math.hypot(gx(idx) - gx(idx - 1), gy(p.weight) - gy(pts[idx - 1].weight)) : 0, 0)) || 1;
+      const poly = document.createElementNS(svgNS, 'polyline');
+      poly.setAttribute('points', ptsStr);
+      poly.setAttribute('class', 'ns-body-trend-line');
+      poly.style.setProperty('--ns-len', String(lineLen));
+      poly.setAttribute('fill', 'none'); poly.setAttribute('stroke', '#e50914'); poly.setAttribute('stroke-width', '1.8');
+      tSvg.appendChild(poly);
+      pts.forEach((p, i) => {
+        const dot = document.createElementNS(svgNS, 'circle');
+        dot.setAttribute('cx', gx(i)); dot.setAttribute('cy', gy(p.weight));
+        dot.setAttribute('r', i === pts.length - 1 ? '3.5' : '2.2');
+        dot.setAttribute('fill', i === pts.length - 1 ? '#e50914' : '#eae9e4');
+        const tt = document.createElementNS(svgNS, 'title');
+        tt.textContent = `${p.date}: ${p.weight} кг (рука ${p.arm} см, спина ${p.back} см)`;
+        dot.appendChild(tt);
+        tSvg.appendChild(dot);
+      });
+      trendWrap.appendChild(tSvg);
+    } else {
+      element(acts, 'span', 'ns-muted', 'Сохрани хотя бы 2 замера — появится кривая динамики.');
+    }
+    button(acts, 'Сохранить замер на сегодня', () => {
+      const entry = { date: d.today };
+      for (const [k, inp] of Object.entries(inputs)) {
+        const num = parseFloat(String(inp.value).replace(',', '.'));
+        entry[k] = Number.isFinite(num) ? num : 0;
+      }
+      return this.p.saveBodyMeasurement(entry);
+    }, 'ns-button ns-primary', 'check');
   }
   anchorStrip(parent,d) {
     if(!d.anchor?.items?.length)return;
@@ -812,12 +1511,12 @@ class SpaceUI {
       element(row,'span','ns-review-age',item.last_check===d.today?'сегодня':item.daysAgo===9999?'никогда':`${item.daysAgo} дн.`);
       if(item.quizTotal)element(row,'span','ns-review-quiz',`${item.quizOpen}/${item.quizTotal} квизов`);
     });
-    button(queue,'Открыть Tasks.md ↗',()=>this.p.open('Tasks.md'),'ns-text-link');
+    button(queue,'План недели ↗',()=>this.p.openWeek(),'ns-text-link');
   }
   review(parent,d) {
     const c=card(parent,'ns-review');label(c,'02 / ПОВТОРЕНИЕ МАТЕРИАЛА',`${d.reviewDoneToday}/${d.reviewItems.length} СЕГОДНЯ`);
     const item=d.reviewItems.find(x=>x.num===this.activeReviewNum)||d.reviewItems.find(x=>x.last_check!==d.today)||d.reviewItems[0];
-    if(!item){element(c,'div','ns-review-empty','Очередь чистая. Добавь в неделю следующий блок подготовки.');button(c,'Открыть Tasks.md',()=>this.p.open('Tasks.md'),'ns-button','arrow-up-right');return;}
+    if(!item){element(c,'div','ns-review-empty','Очередь чистая. Добавь в неделю следующий блок подготовки.');button(c,'Открыть план недели',()=>this.p.openWeek(),'ns-button','arrow-up-right');return;}
     this.activeReviewNum=item.num;
     element(c,'div','ns-review-kicker',`RUSSIAN / №${item.num}`);
     element(c,'h2','ns-review-title',item.title);
@@ -833,7 +1532,7 @@ class SpaceUI {
     const renderDeck=(cards,deckType,title,doneText,moreText)=>{if(!cards.length)return;const key=`${item.num}:${deckType}:${d.today}`,state=this.vocabState.get(key)||{index:0,batch:sampleVocab(cards,10,d.today)};this.vocabState.set(key,state);const v=element(c,'div','ns-vocab-material');label(v,title,`${Math.min(state.index,state.batch.length)} / ${state.batch.length}`);const progress=element(v,'div','ns-vocab-progress');element(progress,'i','').style.width=`${state.batch.length?100*Math.min(state.index,state.batch.length)/state.batch.length:0}%`;if(state.index>=state.batch.length){element(v,'p','ns-vocab-complete',doneText);button(v,moreText,()=>{this.vocabState.delete(key);return this.refresh();},'ns-button','shuffle');}else {const current=state.batch[state.index],parts=vocabParts(current.text),face=element(v,'div','ns-vocab-card'),promptEl=element(face,'strong','ns-vocab-prompt');renderInlineMd(promptEl,parts.prompt||current.label);const answer=element(face,'div','ns-vocab-answer');renderInlineMd(answer,parts.answer);answer.hidden=true;button(face,'◉ Показать ответ',()=>{answer.hidden=!answer.hidden;},'ns-vocab-reveal');const va=element(v,'div','ns-vocab-actions');button(va,'✓ ЗНАЮ',()=>this.p.processVocab(item,current,true,deckType),'ns-vocab-button ns-vocab-know');button(va,'✕ ОШИБСЯ',()=>this.p.processVocab(item,current,false,deckType),'ns-vocab-button ns-vocab-fail');}};
     renderDeck(item.rules,'rules',`📘 ТЕОРИЯ · ЗАДАНИЕ ${item.num}`,'Теория закрыта на этот круг. Красиво.','Ещё 10 правил');
     renderDeck(item.vocab,'vocab',`📖 ОШИБКИ И СЛОВНИК · ЗАДАНИЕ ${item.num}`,'Словник закрыт на этот круг. Красиво.','Ещё 10 слов');
-    element(c,'p','ns-footnote','Одна тема за раз. Открой теорию, реши квиз и отметь повторение. Источник остаётся в `Tasks.md`.');
+    element(c,'p','ns-footnote','Одна тема за раз. Открой теорию, реши квиз и отметь повторение. Источник — конспекты 03_Knowledge.');
   }
   activity(parent,d) {
     const c=card(parent,'ns-activity');label(c,'03 / SMALL STEPS ADD UP','18 НЕДЕЛЬ');
@@ -895,8 +1594,9 @@ class SpaceUI {
     points.forEach((p,i)=>node('text',{x:x(i),y:h-5,'text-anchor':'middle',class:'ns-chart-label'},p.week.slice(5)));
     for(const [key,name,color] of keys){
       const values=points.map((p,i)=>({p,i,value:p.values[key]})).filter(p=>p.value!==undefined);
-      node('polyline',{points:values.map(p=>`${x(p.i)},${y(p.value)}`).join(' '),stroke:color,'stroke-width':2,fill:'none','stroke-linejoin':'round','stroke-linecap':'round'});
-      values.forEach(p=>{const point=node('circle',{cx:x(p.i),cy:y(p.value),r:3.5,fill:color,stroke:'#191a1d','stroke-width':2});const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=`${name} · ${p.p.week}: ${fmt(p.value)}`;point.appendChild(title);});
+      const len=Math.ceil(values.reduce((acc,p,idx)=>idx?acc+Math.hypot(x(p.i)-x(values[idx-1].i),y(p.value)-y(values[idx-1].value)):0,0))||1;
+      node('polyline',{points:values.map(p=>`${x(p.i)},${y(p.value)}`).join(' '),stroke:color,'stroke-width':2,fill:'none','stroke-linejoin':'round','stroke-linecap':'round',class:'ns-score-line',style:`--ns-len:${len}`});
+      values.forEach((p,idx)=>{const point=node('circle',{cx:x(p.i),cy:y(p.value),r:3.5,fill:color,stroke:'#191a1d','stroke-width':2,class:'ns-score-dot',style:`--d:${220+idx*35}ms`});const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=`${name} · ${p.p.week}: ${fmt(p.value)}`;point.appendChild(title);});
     }
     element(c,'p','ns-footnote','Если в неделе несколько результатов, показано их среднее. Нажми на предмет, чтобы открыть последнюю запись.');
   }
@@ -1103,7 +1803,7 @@ class SpaceUI {
       // 1. Nothing Hero Grid (Study Clock + Lyfta Gym Card)
       const heroGrid = el(host, 'div', 'ns-hero-grid focus-hero-grid');
 
-      const heroCard = el(heroGrid, 'section', 'ns-card ns-hero focus-hero');
+      const heroCard = el(heroGrid, 'section', `ns-card ns-hero focus-hero ${state.isRunning ? 'is-running' : ''}`);
       heroCard.style.setProperty('--subject', active.color || '#e50914');
       label(heroCard, state.isRunning ? ('● В ФОКУСЕ · ' + (active.name || '').toUpperCase()) : '01 / СЕГОДНЯ · УЧЁБА И КОД', `ЦЕЛЬ ${fmt(goalMs)}`);
       el(heroCard, 'div', 'focus-clock', clock(state.isRunning ? state.elapsedMs : studyTodayMs));
@@ -1127,8 +1827,12 @@ class SpaceUI {
 
       const orbit = el(heroCard, 'div', 'ns-orbit');
       orbit.setAttribute('aria-hidden', 'true');
-      for (let i = 0; i < 4; i++) el(orbit, 'i', `ns-orbit-ring ring-${i}`);
-      el(orbit, 'b', 'ns-orbit-dot');
+      el(orbit, 'i', 'ns-orbit-ticks');
+      for (let i = 0; i < 4; i++) {
+        const ring = el(orbit, 'div', `ns-orbit-ring ring-${i}`);
+        el(ring, 'b', `ns-orbit-dot dot-${i}`);
+      }
+      el(orbit, 'i', 'ns-orbit-sub');
 
       // Right Warm Paper Card: Gym / Lyfta
       const gymCard = el(heroGrid, 'section', 'ns-card ns-today focus-gym-card');
@@ -1481,12 +2185,13 @@ class SpaceUI {
       element(it, 'span', '', txt);
     });
     const grid = element(matrixCard, 'div', 'ns-matrix-grid');
-    mx.tiles.forEach(tile => {
+    mx.tiles.forEach((tile, idx) => {
       const isSel = this.examFilterNum === tile.num;
       const b = button(grid, pad(tile.num), () => {
         this.examFilterNum = isSel ? null : tile.num;
         return this.refresh();
       }, `ns-matrix-tile is-${tile.status}${isSel ? ' is-selected' : ''}`);
+      b.style.setProperty('--d', `${Math.min(idx, 27) * 9}ms`);
       b.title = `№${pad(tile.num)} · сбоев: ${tile.failCount} · активных: ${tile.activeCount}${tile.inLatestDoubt ? ' · сомнения ?' : ''}`;
       if (tile.failCount > 0) element(b, 'small', 'ns-tile-badge', tile.failCount > 1 ? `×${tile.failCount}` : '•');
       else if (tile.inLatestDoubt) element(b, 'small', 'ns-tile-badge', '?');
@@ -1655,9 +2360,9 @@ class NothingSpace extends Plugin {
     this.registerMarkdownCodeBlockProcessor('nothing-space',(_,el,ctx)=>ctx.addChild(new InlineSpace(el,this,'overview')));
     this.registerMarkdownCodeBlockProcessor('nothing-space-focus',(_,el,ctx)=>ctx.addChild(new InlineSpace(el,this,'focus')));
     this.registerEvent(this.app.workspace.on('file-open',file=>{
-      if(file?.path==='Фокус.md'){
+      if(file?.basename==='Фокус'){
         const leaf=this.app.workspace.getMostRecentLeaf();
-        if(leaf&&leaf.view?.file?.path==='Фокус.md'){
+        if(leaf&&leaf.view?.file?.basename==='Фокус'){
           leaf.setViewState({type:HOME,active:true}).then(()=>{if(leaf.view?.ui)return leaf.view.ui.go('focus');}).catch(report);
         }else this.activate('focus').catch(report);
       }
@@ -1692,15 +2397,18 @@ class NothingSpace extends Plugin {
     if(this.unloaded)return;
     window.clearTimeout(this.refreshId);
     const generation=++this.refreshGeneration;
-    if(!background)this.cache.clear();
     const data=await this.snapshot();
     if(this.unloaded||generation!==this.refreshGeneration)return;
+    this.lastSnapshot=data;
     await Promise.all([...this.interfaces].map(ui=>ui.refresh({background,data})));
   }
   async snapshot() {
-    const files=this.app.vault.getMarkdownFiles(),today=dateKey(),start=monday(today),end=shift(start,6);
-    const source=files.filter(f=>!f.path.startsWith('Archive/')&&(!f.path.startsWith('System/')||f.path.startsWith('System/Practice/'))&&(
-      f.path.startsWith(DAY)||f.path.startsWith(WEEK)||f.path==='Tasks.md'||f.path===WHEEL_PATH||f.path.startsWith('System/Practice/')||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/')||f.path.startsWith('03_Knowledge/ЕГЭ/Русский/Номера/')||f.path==='03_Knowledge/ЕГЭ/Русский/00_Словник_Ударения.md'||
+    const allFiles=this.app.vault.getFiles();
+    const files=allFiles.filter(f=>f.extension==='md'),today=dateKey(),start=monday(today),end=shift(start,6);
+    const canvasMap=new Map(),fileByPath=new Map();
+    for(const f of allFiles){fileByPath.set(f.path,f);if(f.extension==='canvas')canvasMap.set(f.basename,f);}
+    const source=files.filter(f=>!f.path.startsWith('Archive/')&&(!f.path.startsWith('System/')||f.path.startsWith('System/Practice/')||f.path===BODY_PATH)&&(
+      f.path.startsWith(DAY)||f.path.startsWith(WEEK)||f.path===WHEEL_PATH||f.path===BODY_PATH||f.path.startsWith('System/Practice/')||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/')||f.path.startsWith('03_Knowledge/ЕГЭ/Русский/Номера/')||f.path==='03_Knowledge/ЕГЭ/Русский/00_Словник_Ударения.md'||
       this.app.metadataCache.getFileCache?.(f)?.frontmatter?.type==='mo-practice'||
       this.app.metadataCache.getFileCache?.(f)?.tags?.some(t=>['#focus','#q1'].includes(t.tag))));
     const entries=await Promise.all(source.map(async f=>{
@@ -1709,8 +2417,23 @@ class NothingSpace extends Plugin {
       const triggers=f.path===TRIGGERS_PATH?parseTriggers(content):null;
       const exams=f.path===EXAMS_PATH?parseExams(content):null;
       const anchor=f.path===ANCHOR_PATH?parseAnchor(content,fm):null;
-      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel,triggers,exams,anchor};this.cache.set(f.path,entry);return entry;
+      const bodyRows=f.path===BODY_PATH?parseBodyMeasurements(content):null;
+      const eveningCheckout=f.path===`${DAY}${today}.md`?parseEveningCheckout(content):null;
+      const entry={version,file:f,fm,tasks:parseTasks(content,f.path),wheel,triggers,exams,anchor,bodyRows,eveningCheckout};this.cache.set(f.path,entry);return entry;
     }));
+    const entryByPath=new Map();for(const e of entries)entryByPath.set(e.file.path,e);
+    let focusRunning=false,activeSubjectName='',focusGymSessions=[];
+    const focusSnap=fileByPath.get(FOCUS_SNAPSHOT_PATH);
+    if(focusSnap){
+      try{
+        const snap=JSON.parse(await this.app.vault.cachedRead(focusSnap));
+        focusRunning=Boolean(snap?.isRunning);
+        if(focusRunning&&snap?.activeSubjectId){
+          activeSubjectName=snap.subjects?.find(s=>s.id===snap.activeSubjectId)?.name||'';
+        }
+        focusGymSessions=(snap?.sessions||[]).filter(s=>s.subject==='gym'&&!s.deleted&&/^\d{4}-\d{2}-\d{2}$/.test(s.date||''));
+      }catch(_){}
+    }
     const tasks=entries.flatMap(e=>e.tasks),daily=entries.filter(e=>e.file.path.startsWith(DAY));
     const weekTasks=tasks.filter(t=>t.date>=start&&t.date<=end&&(t.path.startsWith(DAY)||t.path.startsWith(WEEK)));
     const focusTasks=tasks.filter(t=>t.focus&&(!t.date||t.date===today));
@@ -1724,24 +2447,24 @@ class NothingSpace extends Plugin {
     daily.forEach(({file,fm})=>{
       const key=file.basename;if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return;
       const english=weekEngTasks.has(key)?weekEngTasks.get(key).done:(fm.english_done===true);
-      Object.assign(at(key),{hours:(Number(fm.ege_time)||0)+(Number(fm.work_time)||0),english,gym:Number(fm.gym_weight)||0});
+      Object.assign(at(key),{hours:parseNum(fm.ege_time)+parseNum(fm.work_time),english,gym:parseNum(fm.gym_weight)});
       if(key===today)todayFM=fm;
-      if(key>=start&&key<=end){weekEge+=Number(fm.ege_time)||0;weekWork+=Number(fm.work_time)||0;}
+      if(key>=start&&key<=end){weekEge+=parseNum(fm.ege_time);weekWork+=parseNum(fm.work_time);}
     });
     for(let i=0;i<7;i++){const k=shift(start,i);if(activity[k]?.english)weekEnglish++;}
     const todayEnglishDone=Boolean(activity[today]?.english);
     const activeDays=Object.entries(activity).filter(([key,s])=>key>=shift(today,-125)&&key<=today&&(s.done>0||s.hours>0||s.english||s.gym>0)).length;
-    const library=this.app.vault.getFiles().filter(f=>['md','canvas','base'].includes(f.extension)&&(f.path.startsWith('03_Knowledge/')||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/'))).sort((a,b)=>b.stat.mtime-a.stat.mtime||a.path.localeCompare(b.path));
+    const library=allFiles.filter(f=>['md','canvas','base'].includes(f.extension)&&(f.path.startsWith('03_Knowledge/')||f.path.startsWith('00_Inbox/')||f.path.startsWith('01_Domains/'))).sort((a,b)=>b.stat.mtime-a.stat.mtime||a.path.localeCompare(b.path));
     const candidates=library.filter(f=>f.path.startsWith('03_Knowledge/'));
     const opened=(this.app.workspace.getLastOpenFiles?.()||[]).map(path=>candidates.find(f=>f.path===path)).filter(Boolean);
     const recent=[...opened,...candidates.filter(f=>!opened.includes(f))];
     const reviewItems=(await Promise.all(entries.filter(e=>e.fm.type==='rus_schema'&&Number.isFinite(Number(e.fm.task_num))).map(async e=>{
       const num=Number(e.fm.task_num),last=isoDate(e.fm.last_check);
-      const canvas=this.app.vault.getFiles().find(f=>f.extension==='canvas'&&f.basename===`Номер ${num}`);
+      const canvas=canvasMap.get(`Номер ${num}`);
       const quizzes=e.tasks.filter(t=>/https?:\/\//.test(t.text));
-      const collect=map=>{const out=[];for(const base of (map[num]||[])){const entry=entries.find(x=>x.file.path===base||x.file.path===`${base}.md`);if(entry)out.push(...entry.tasks);}return sortVocab(out);};
+      const collect=map=>{const out=[];for(const base of (map[num]||[])){const entry=entryByPath.get(base)||entryByPath.get(`${base}.md`);if(entry)out.push(...entry.tasks);}return sortVocab(out);};
       const rules=collect(RULES_MAP),vocab=collect(VOCAB_MAP);
-      const doc=DOC_MAP[num]?(files.find(x=>x.path===DOC_MAP[num])?.path||null):null;
+      const doc=DOC_MAP[num]?(fileByPath.get(DOC_MAP[num])?.path||null):null;
       return {num,title:e.fm.title||e.file.basename.replace(/^Задание\s*\d+\s*/,'').replace(/\.md$/,''),path:e.file.path,last_check:last,daysAgo:daysSince(last,today),canvas:canvas?.path||null,doc,quizzes,rules,vocab,quizTotal:quizzes.length,quizOpen:quizzes.filter(t=>!t.done).length};
     }))).sort((a,b)=>(a.last_check===today)-(b.last_check===today)||b.daysAgo-a.daysAgo||a.num-b.num);
     const reviewDoneToday=reviewItems.filter(x=>x.last_check===today).length;
@@ -1749,16 +2472,62 @@ class NothingSpace extends Plugin {
       const values={};for(const key of ['rus_score','math_score','inf_score']){const nums=scoreValues(e.fm[key]);if(nums.length)values[key]=nums.reduce((a,b)=>a+b,0)/nums.length;}
       return {path:e.file.path,week:e.file.basename,values};
     }).filter(e=>Object.keys(e.values).length).sort((a,b)=>a.week.localeCompare(b.week));
-    const wheelEntry=entries.find(e=>e.file.path===WHEEL_PATH)||entries.find(e=>e.fm.type==='mo-practice'&&e.wheel?.length);
-    const triggersEntry=entries.find(e=>e.file.path===TRIGGERS_PATH);
-    const examsEntry=entries.find(e=>e.file.path===EXAMS_PATH);
-    const anchorEntry=entries.find(e=>e.file.path===ANCHOR_PATH);
+    const wheelEntry=entryByPath.get(WHEEL_PATH)||entries.find(e=>e.fm.type==='mo-practice'&&e.wheel?.length);
+    const triggersEntry=entryByPath.get(TRIGGERS_PATH);
+    const examsEntry=entryByPath.get(EXAMS_PATH);
+    const anchorEntry=entryByPath.get(ANCHOR_PATH);
+    const bodyEntry=entryByPath.get(BODY_PATH);
+    const todayEntry=entryByPath.get(`${DAY}${today}.md`);
     const examsData=examsEntry?.exams||{math:{bugs:[],history:[]},rus:{bugs:[],history:[]},inf:{bugs:[],history:[]}};
     const allActiveBugs=EXAM_SUBJECTS.flatMap(s=>(examsData[s.id]?.bugs||[]).filter(b=>!b.done));
+    const gymMap=new Map();
+    daily.forEach(({file,fm})=>{
+      const date=file.basename, weight=parseNum(fm.gym_weight);
+      if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&weight>0){
+        gymMap.set(date,{date,weight,cns:String(fm.cns_status||'ok'),title:'',durationMs:0});
+      }
+    });
+    focusGymSessions.forEach(s=>{
+      const note=String(s.note||'');
+      const wMatch=note.match(/(\d[\d\s\u00a0]*)\s*кг/i);
+      const parsedW=wMatch?Number(wMatch[1].replace(/\s+/g,'')):0;
+      const cleanTitle=note.replace(/^Lyfta\s*[·|]\s*/i,'').replace(/\s*[·|]\s*\d[\d\s\u00a0]*\s*кг\s*$/i,'').trim();
+      const prev=gymMap.get(s.date);
+      gymMap.set(s.date,{
+        date:s.date,
+        weight:parsedW||prev?.weight||0,
+        cns:prev?.cns||'ok',
+        title:cleanTitle||prev?.title||'Тренировка',
+        durationMs:Number(s.durationMs)||prev?.durationMs||0
+      });
+    });
+    const allGym=[...gymMap.values()].filter(x=>x.weight>0).sort((a,b)=>a.date.localeCompare(b.date));
+    const recentGym=allGym.slice(-6);
+    const normGymTitle=t=>String(t||'').toLowerCase().replace(/\s+/g,' ').trim();
+    const lastGym=allGym.at(-1)||null;
+    let prevSameGym=null;
+    if(lastGym&&allGym.length>1){
+      const targetTitle=normGymTitle(lastGym.title), prior=allGym.slice(0,-1);
+      if(targetTitle&&targetTitle!=='тренировка'){
+        for(let i=prior.length-1;i>=0;i--){
+          if(normGymTitle(prior[i].title)===targetTitle){prevSameGym={...prior[i],matchType:'split',forDate:lastGym.date};break;}
+        }
+      }
+      if(!prevSameGym){
+        let best=null, bestDiff=Infinity;
+        for(const item of prior){
+          const dd=daysSince(item.date,lastGym.date);
+          if(dd>=10&&dd<=19&&Math.abs(dd-14)<bestDiff){best=item;bestDiff=Math.abs(dd-14);}
+        }
+        prevSameGym=best?{...best,matchType:'2w',forDate:lastGym.date}:{...prior[prior.length-1],matchType:'prev',forDate:lastGym.date};
+      }
+    }
+    const weekGymList=allGym.filter(x=>x.date>=start&&x.date<=end);
+    const weekGym={count:weekGymList.length,tonnage:weekGymList.reduce((a,b)=>a+b.weight,0),durationMs:weekGymList.reduce((a,b)=>a+(b.durationMs||0),0)};
     const practiceNotes=entries.filter(e=>e.fm.type==='mo-practice').map(e=>({
       path:e.file.path,title:e.file.basename,exercise:e.fm.exercise||'',updated:isoDate(e.fm.updated)||''
     })).sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')||a.title.localeCompare(b.title));
-    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],triggerItems:triggersEntry?.triggers||[],practiceNotes,examsData,allActiveBugs,anchor:anchorEntry?.anchor||null};
+    return {today,todayFM,todayEnglishDone,todayTasks,weekTasks,focusTasks,activity,activeDays,weekEge,weekWork,weekEnglish,library,recent,reviewItems,reviewDoneToday,scores,inboxCount:files.filter(f=>f.path.startsWith('00_Inbox/')).length,wheelPath:wheelEntry?.file?.path||WHEEL_PATH,wheelSectors:wheelEntry?.wheel||[],triggerItems:triggersEntry?.triggers||[],practiceNotes,examsData,allActiveBugs,anchor:anchorEntry?.anchor||null,bodyRows:bodyEntry?.bodyRows||[],eveningCheckout:todayEntry?.eveningCheckout||{result:'',blocker:'',nextStep:''},focusRunning,activeSubjectName,recentGym,prevSameGym,weekGym};
   }
   async activate(tab='overview',folder) {
     let leaf=this.app.workspace.getLeavesOfType(HOME)[0];
@@ -1845,6 +2614,33 @@ class NothingSpace extends Plugin {
     await this.app.vault.process(f,content=>serializeWheel(content,sectors,dateKey()));
     await this.refresh();
   }
+  async saveBodyMeasurement(entry){
+    const today=dateKey();
+    const base=serializeBodyMeasurements([],today);
+    const f=await this.ensure(BODY_PATH,base);
+    await this.app.vault.process(f,content=>{
+      const rows=parseBodyMeasurements(content).filter(r=>r.date!==entry.date);
+      rows.push(entry);
+      return serializeBodyMeasurements(rows,today);
+    });
+    await this.refresh();
+    new Notice(`Замер тела сохранён (${entry.date})`);
+  }
+  async saveEveningCheckout({result,blocker,nextStep}){
+    const f=await this.ensureDay();
+    await this.app.vault.process(f,content=>{
+      const setField=(txt,key,val)=>{
+        const re=new RegExp(`(-\\s*\\*\\*${key}:\\*\\*)[^\\n]*`);
+        return re.test(txt)?txt.replace(re,`$1 ${val.trim()}`):`${txt.trimEnd()}\n- **${key}:** ${val.trim()}`;
+      };
+      let out=setField(content,'Главный результат',result||'');
+      out=setField(out,'Что мешало',blocker||'');
+      out=setField(out,'Первый шаг завтра',nextStep||'');
+      return out;
+    });
+    await this.refresh();
+    new Notice('Вечерний чекаут сохранён в дневник');
+  }
   async mutateExams(fn){
     const empty=serializeExams({math:{bugs:[],history:[]},rus:{bugs:[],history:[]},inf:{bugs:[],history:[]}},dateKey());
     const f=await this.ensure(EXAMS_PATH,empty);
@@ -1900,7 +2696,15 @@ class NothingSpace extends Plugin {
   async openQuiz(item,quiz){const url=quiz.text.match(/https?:\/\/[^\s)]+/)?.[0];if(url)window.open(url,'_blank');if(quiz.done)return;const f=this.app.vault.getAbstractFileByPath(item.path);if(!(f instanceof TFile))return;await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=quiz.row;if(rows[i]!==quiz.raw){const found=parseTasks(content,item.path).find(t=>t.text===quiz.text);if(!found)throw new Error('Квиз изменился. Обнови экран.');i=found.row;}rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\])/, '$1x$2');return rows.join('\n');});await this.refresh();}
   async processVocab(item,task,success,deckType='vocab'){const f=this.app.vault.getAbstractFileByPath(task.path);if(!(f instanceof TFile))throw new Error('Словарь не найден');const today=dateKey();await this.app.vault.process(f,content=>{const rows=content.split('\n');let i=task.row;if(rows[i]!==task.raw){const found=parseTasks(content,task.path).find(t=>t.text===task.text);if(!found)throw new Error('Карточка изменилась. Обнови экран.');i=found.row;}const old=task.text,fails=Number(old.match(/\[fails:: (\d+)\]/)?.[1]||0),base=old.replace(/\[fails:: \d+\]/,'').replace(/ 🗓️\d{4}-\d{2}-\d{2}/,'').trim(),next=`${base} [fails:: ${success?fails:fails+1}] 🗓️${today}`;rows[i]=rows[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX\/\-](\]\s+).*/,(_,a,b)=>`${a}${success?'x':' '}${b}${next}`);return rows.join('\n');});for(const ui of this.interfaces){const key=`${item.num}:${deckType}:${today}`,s=ui.vocabState?.get(key);if(s)s.index++;}await this.refresh();new Notice(success?'Карточка засчитана':'Отметил ошибку — вернём её позже');}
   randomNote(){const files=this.app.vault.getMarkdownFiles().filter(f=>f.path.startsWith('03_Knowledge/'));if(files.length)return this.open(files[Math.floor(Math.random()*files.length)].path);new Notice('В базе знаний пока нет заметок');}
-  paintClock(){if(document.hidden)return;const text=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});for(const ui of this.interfaces)ui.root.querySelectorAll('.ns-clock').forEach(el=>{if(el.textContent!==text)el.textContent=text;});}
+  paintClock(){
+    if(document.hidden)return;
+    const text=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    const rem=dayRemText();
+    for(const ui of this.interfaces){
+      ui.root.querySelectorAll('.ns-clock').forEach(el=>{if(el.textContent!==text)el.textContent=text;});
+      ui.root.querySelectorAll('.ns-day-rem').forEach(el=>{if(el.textContent!==rem)el.textContent=rem;});
+    }
+  }
 }
 module.exports=NothingSpace;
 module.exports._test={dateKey,shift,monday,weekKey,weekStart,parseTasks,isEnglishTask,setNumber,appendSection,dayContent,weekContent,frontmatter,scoreValues,isoDate,daysSince,vocabParts,sortVocab,sampleVocab,parseWheel,serializeWheel,parseTriggers,serializeTriggers,parseExamNums,parseExams,serializeExams,computeExamMatrix,EXAM_SUBJECTS,SpaceUI,CaptureModal,ExamModal};
