@@ -23,12 +23,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "00_Inbox/Претензия_Ozon.md",
+                "file": "Dashboard.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Претензия_Ozon"
+              "title": "Dashboard"
             }
           },
           {
@@ -45,8 +45,7 @@
               "title": "Dashboard"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -204,7 +203,7 @@
       "nothing-space:SPACE · быстрый захват": false
     }
   },
-  "active": "50a2871c86c8f058",
+  "active": "c86149a0725c6412",
   "lastOpenFiles": [
     "Dashboard.md",
     "02_Log/Days/2026-12-06.md",

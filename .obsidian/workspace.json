@@ -23,16 +23,15 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "02_Log/Week/2026-W51.md",
+                "file": "Dashboard.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "2026-W51"
+              "title": "Dashboard"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -110,8 +109,7 @@
               "title": "calendar"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -297,6 +295,13 @@
   },
   "active": "9f1b07b46c340844",
   "lastOpenFiles": [
+    "System/focus_snapshot.json.5skbzghn.tmp",
+    "System/focus_snapshot.json.8wbt8oaw.tmp",
+    "02_Log/Days/2026-12-19.md",
+    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 11 (Суффиксы)/Номер 11.canvas",
+    "02_Log/Week/2026-W51.md",
+    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 11 (Суффиксы)/Правила.md",
+    "02_Log/Days/2026-12-18.md",
     "02_Log/Days/2026-12-17.md",
     "System/Nothing Space/Lyfta Sync.md",
     "System/Nothing Space/Фокус.md",
@@ -312,13 +317,11 @@
     "02_Log/Days/2026-12-16.md.4b_cgf91.tmp",
     "02_Log/Days/2026-12-16.md.oxs5vkzg.tmp",
     "02_Log/Days/2026-12-16.md.w3rntiq2.tmp",
-    "02_Log/Days/2026-12-16.md.ob_2w2jw.tmp",
     "02_Log/Days/2026-12-16.md",
     "00_Inbox/Якорь курса (2026-12-15).md",
     "00_Inbox/Претензия_Ozon.md",
     "03_Knowledge/ЕГЭ/Русский/Журнал ошибок и правил (Школково).md",
     "00_Inbox/Ошибки пробник 4.md",
-    "02_Log/Week/2026-W51.md",
     "02_Log/Days/2026-12-15.md",
     "Фокус.md",
     "Dashboard.md",
@@ -329,10 +332,6 @@
     "3.shkolkovo.online/my/course/10852/dz/35555.md",
     "02_Log/Week/2026-W50.md",
     "02_Log/Days/2026-12-12.md",
-    "00_Inbox/страшно.md",
-    "00_Inbox/2026-12-06 003613 — Поиграть в снежки.md",
-    "02_Log/Days/2026-12-11.md",
-    "00_Inbox/2026-12-10 192948 — хуй.md",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 13 (НЕ и НИ)/Номер 13.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 12 (окончание главголов и суффиксы причастий)/Номер 12.canvas",
     "System/Attachments/Pasted image 20260920171406.png",
@@ -345,7 +344,6 @@
     "System/Attachments/Pasted image 20260920135412.png",
     "System/Attachments/IMG-20261106193945297.png",
     "System/Attachments/IMG-20261106193945218.png",
-    "03_Knowledge/ЕГЭ/Русский/Номера/Задание 11 (Суффиксы)/Номер 11.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 10 (приставки)/Номер 10.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 9 (корни)/Номер 9.canvas",
     "03_Knowledge/ЕГЭ/Русский/Номера/Задание 19 (СПП)/Номер 19.canvas",

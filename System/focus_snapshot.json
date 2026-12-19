@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
-  "currentDate": "2026-12-17",
-  "activeSubjectId": "math",
+  "currentDate": "2026-12-19",
+  "activeSubjectId": "rus",
   "isRunning": false,
   "sessionStartEpoch": 0,
   "accumulatedMs": 0,
@@ -15,7 +15,7 @@
       "name": "Русский язык",
       "color": "#89b4fa",
       "icon": "󰗚",
-      "todayMs": 0,
+      "todayMs": 1982939,
       "goalMinutes": 60
     },
     {
@@ -23,7 +23,7 @@
       "name": "Математика",
       "color": "#e50914",
       "icon": "󰿈",
-      "todayMs": 2122722,
+      "todayMs": 0,
       "goalMinutes": 120
     },
     {
@@ -310,6 +310,20 @@
       "inf": 0,
       "code": 0,
       "gym": 7205000
+    },
+    "2026-12-17": {
+      "rus": 0,
+      "math": 2122722,
+      "inf": 0,
+      "code": 0,
+      "gym": 0
+    },
+    "2026-12-18": {
+      "rus": 4367389,
+      "math": 3541418,
+      "inf": 0,
+      "code": 0,
+      "gym": 0
     }
   },
   "sessions": [
@@ -1183,15 +1197,80 @@
       "endedAt": 1797489417816,
       "durationMs": 2122722,
       "mode": "stopwatch"
+    },
+    {
+      "id": "b8f658d5bd204f45bb7bc9da9fb20959",
+      "date": "2026-12-18",
+      "subject": "math",
+      "startedAt": 1797575638084,
+      "endedAt": 1797577071217,
+      "durationMs": 1433133,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "29ae37c440034f5999f521adbb27bab7",
+      "date": "2026-12-18",
+      "subject": "math",
+      "startedAt": 1797578702580,
+      "endedAt": 1797580810865,
+      "durationMs": 2108285,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "281801c77db14865bba1515f1ac2d43b",
+      "date": "2026-12-18",
+      "subject": "math",
+      "startedAt": 1797581521948,
+      "endedAt": 1797581530533,
+      "durationMs": 8585,
+      "mode": "stopwatch",
+      "deleted": true
+    },
+    {
+      "id": "76efb574db404234945f0e6dba3b260b",
+      "date": "2026-12-18",
+      "subject": "rus",
+      "startedAt": 1797581520000,
+      "endedAt": 1797584940000,
+      "durationMs": 3420000,
+      "mode": "manual",
+      "note": ""
+    },
+    {
+      "id": "8d36e8018bae4961ac93d0934848df08",
+      "date": "2026-12-18",
+      "subject": "rus",
+      "startedAt": 1797596240265,
+      "endedAt": 1797597187654,
+      "durationMs": 947389,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "025e9666d400406d818c850b68c69e03",
+      "date": "2026-12-19",
+      "subject": "rus",
+      "startedAt": 1797660779787,
+      "endedAt": 1797661297337,
+      "durationMs": 517550,
+      "mode": "stopwatch"
+    },
+    {
+      "id": "5e7cdc35af8e4026bbebfde3045fd659",
+      "date": "2026-12-19",
+      "subject": "rus",
+      "startedAt": 1797661707599,
+      "endedAt": 1797663172988,
+      "durationMs": 1465389,
+      "mode": "stopwatch"
     }
   ],
-  "revision": 185,
-  "lastReminder": "1797394284915-1",
-  "nowMs": 1797489417816,
+  "revision": 204,
+  "lastReminder": "1797581533011-1",
+  "nowMs": 1797663172988,
   "elapsedMs": 0,
   "liveTotals": {
-    "rus": 0,
-    "math": 2122722,
+    "rus": 1982939,
+    "math": 0,
     "inf": 0,
     "code": 0,
     "gym": 0
